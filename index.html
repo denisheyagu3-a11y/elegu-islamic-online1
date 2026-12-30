@@ -13,61 +13,53 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:6p
 td input{width:64px;padding:7px;margin:0}.bar{background:#0b5c2e;color:#fff;padding:5px;border-radius:5px;margin:3px 0}
 .hidden{display:none}@media print{button,header,.noprint{display:none}}
 </style></head><body>
-<header><b>🕌 ELEGU ISLAMIC</b><br><small>Faith and diligence</small></header>
+<header><b>🕌 ELEGU ISLAMIC</b><br><small>Faith and diligence</small> <span id="conn"></span></header>
 <div class="wrap">
 <div id="login" class="card"><h2>Login</h2>
 <select id="role"><option>Admin</option><option>Class Teacher</option><option>Parent</option></select>
 <input id="pass" type="password" placeholder="Password / Parent phone">
 <button onclick="login()">LOGIN</button><p id="msg"></p></div>
-
 <div id="app" class="hidden">
-<div class="card noprint">
-Year <input id="year" type="number" value="2027" style="width:80px">
+<div class="card noprint">Year <input id="year" type="number" value="2027" style="width:80px">
 Term <select id="term"><option>1</option><option>2</option><option>3</option></select>
 Exam <select id="exam"><option>BOT</option><option>MOT</option><option>EOT</option></select>
 Class <select id="cls"></select>
-<button onclick="render()">Open</button><button class="red" onclick="location.reload()">Logout</button>
-</div>
-<div id="dash" class="card"></div>
-<div id="adminBox" class="card noprint"></div>
+<button onclick="render()">Open</button><button class="red" onclick="location.reload()">Logout</button></div>
+<div id="dash" class="card"></div><div id="adminBox" class="card noprint"></div>
 <div class="card"><h3>Marks Grid: type mark, press Enter</h3><div id="grid"></div>
 <button class="gold" onclick="downloadExcel()">⬇ Download Marksheet Excel</button></div>
 <div class="card"><h3>Learners / Report Cards</h3><div id="learners"></div></div>
 <div id="report" class="card hidden"></div>
 </div></div>
-
 <script>
-const firebaseConfig = PASTE_YOUR_OLD_FIREBASE_CONFIG_HERE;
+const firebaseConfig={apiKey:"AIzaSyDNBYvWyFwqfFgg2rZBxuulVgoyQH57DGM",authDomain:"elegu-school-app.firebaseapp.com",projectId:"elegu-school-app",storageBucket:"elegu-school-app.firebasestorage.app",messagingSenderId:"312964670978",appId:"1:312964670978:web:0916baad0c98406d65e91b",databaseURL:"https://elegu-school-app-default-rtdb.firebaseio.com"};
 firebase.initializeApp(firebaseConfig);
 const ref=firebase.database().ref("x9_v2");
+firebase.database().ref(".info/connected").on("value",s=>conn.textContent=s.val()?"🟢 CONNECTED":"🔴 OFFLINE");
 let DB={},ME="";
 const CLASSES=["Baby","Middle","Top","P.1","P.2","P.3","P.4","P.5","P.6","P.7"];
-const SUB={Nursery:["LA1","LA2","LA3","LA4","LA5"],
-Lower:["Literacy 1","Literacy 2","Numeracy","English","Religious Education"],
-Upper:["English","Mathematics","Science","Social Studies","Religious Education"]};
+const SUB={Nursery:["LA1","LA2","LA3","LA4","LA5"],Lower:["Literacy 1","Literacy 2","Numeracy","English","Religious Education"],Upper:["English","Mathematics","Science","Social Studies","Religious Education"]};
 cls.innerHTML=CLASSES.map(c=>`<option>${c}</option>`).join("");
-ref.on("value",s=>{DB=s.val()||{};DB.students=DB.students||[];DB.marks=DB.marks||{};
-DB.passwords=DB.passwords||{Admin:"admin123",Teacher:"teacher123"};
-DB.settings=DB.settings||{passNursery:50,passLower:50,passUpper:50};
-if(ME)render();});
-
+ref.on("value",s=>{DB=s.val()||{};DB.students=Array.isArray(DB.students)?DB.students:Object.values(DB.students||{});
+DB.marks=DB.marks||{};DB.passwords=DB.passwords||{Admin:"admin123",Teacher:"teacher123"};
+if(!DB.passwords.Admin&&DB.passwords.admin)DB.passwords.Admin=DB.passwords.admin;
+if(!DB.passwords.Teacher&&DB.passwords.teacher)DB.passwords.Teacher=DB.passwords.teacher;
+DB.settings=DB.settings||{passNursery:50,passLower:50,passUpper:50};if(ME)render();});
 function level(c){return["Baby","Middle","Top"].includes(c)?"Nursery":["P.1","P.2","P.3"].includes(c)?"Lower":"Upper"}
 function save(){ref.set(DB)}
 function login(){let r=role.value,p=pass.value;
 if(r=="Admin"&&p==DB.passwords.Admin)ME="Admin";
 else if(r=="Class Teacher"&&p==DB.passwords.Teacher)ME="Teacher";
-else if(r=="Parent"&&DB.students.some(s=>s.phone==p))ME="Parent:"+p;
+else if(r=="Parent"&&DB.students.some(s=>(s.phone||s.parentPhone)==p))ME="Parent:"+p;
 else return msg.textContent="Wrong password / phone";
-loginBox();render();}
-function loginBox(){document.getElementById("login").classList.add("hidden");app.classList.remove("hidden")}
+document.getElementById("login").classList.add("hidden");app.classList.remove("hidden");render();}
 function key(id){return `${year.value}_T${term.value}_${exam.value}_${id}`}
-function avg(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].map(x=>+m[x]).filter(x=>!isNaN(x)&&x>0);
+function avg(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].map(x=>+m[x]).filter(x=>x>0);
 return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
 function pos(s){let a=DB.students.filter(x=>x.cls==s.cls).sort((x,y)=>avg(y)-avg(x));return a.findIndex(x=>x.id==s.id)+1}
-
 function render(){
 dash.innerHTML="<h3>Dashboard</h3>"+CLASSES.map(c=>{let n=DB.students.filter(s=>s.cls==c).length;
-return `<div class="bar" style="width:${Math.max(12,n*18)}px">${c}: ${n}</div>`}).join("");
+return `<div class="bar" style="width:${Math.max(90,n*18)}px">${c}: ${n}</div>`}).join("");
 adminBox.innerHTML=ME!="Admin"?"":`<h3>Admin</h3>
 <input id="newName" placeholder="Learner name"><input id="newPhone" placeholder="Parent phone">
 <button onclick="addLearner()">Add Learner to selected class</button>
@@ -78,39 +70,31 @@ Lower <input id="pL" type="number" value="${DB.settings.passLower}" style="width
 Upper <input id="pU" type="number" value="${DB.settings.passUpper}" style="width:60px">
 <button onclick="savePass()">Save Pass Marks</button>
 <button class="gold" onclick="promote()">Run Term 3 Promotion</button>`;
-
 let list=DB.students.filter(s=>s.cls==cls.value);
-if(ME.startsWith("Parent:"))list=DB.students.filter(s=>s.phone==ME.slice(7));
+if(ME.startsWith("Parent:"))list=DB.students.filter(s=>(s.phone||s.parentPhone)==ME.slice(7));
 let subs=SUB[level(cls.value)];
 grid.innerHTML=`<table><tr><th>#</th><th>Name</th>${subs.map(s=>`<th>${s}</th>`).join("")}<th>Avg</th><th>Pos</th></tr>`+
 list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${subs.map(sub=>{
 let v=(DB.marks[key(s.id)]||{})[sub]||"";
-return `<td><input data-r="${i}" data-c="${sub}" value="${v}" ${ME.startsWith("Parent")?"disabled":""}
-onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`}).join("")}
+return `<td><input data-r="${i}" data-c="${sub}" value="${v}" ${ME.startsWith("Parent")?"disabled":""} onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`}).join("")}
 <td><b>${avg(s)}</b></td><td>${pos(s)}</td></tr>`).join("")+"</table>";
-
-learners.innerHTML=list.map(s=>`<p><b>${s.name}</b> ${s.cls} | Parent: ${s.phone||""} | Avg ${avg(s)}
+learners.innerHTML=list.map(s=>`<p><b>${s.name}</b> ${s.cls} | Parent: ${s.phone||s.parentPhone||""} | Avg ${avg(s)}
 <button onclick="reportCard('${s.id}')">Report PDF</button>
-${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p>`).join("")||"No learners";
-}
-function enterDown(e,r,c){if(e.key=="Enter"){e.preventDefault();
-let n=document.querySelector(`input[data-r="${r+1}"][data-c="${c}"]`);if(n)n.focus();}}
+${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p>`).join("")||"No learners";}
+function enterDown(e,r,c){if(e.key=="Enter"){e.preventDefault();let n=document.querySelector(`input[data-r="${r+1}"][data-c="${c}"]`);if(n)n.focus();}}
 function setMark(id,sub,v){DB.marks[key(id)]=DB.marks[key(id)]||{};DB.marks[key(id)][sub]=+v||"";save()}
 function addLearner(){DB.students.push({id:Date.now()+"",name:newName.value,cls:cls.value,phone:newPhone.value});save()}
 function delLearner(id){if(confirm("Delete learner?")){DB.students=DB.students.filter(s=>s.id!=id);save()}}
 function addTest(){let n=1;CLASSES.forEach(c=>{["Amina","Brian","Fatuma"].forEach(name=>{
-DB.students.push({id:"test"+Date.now()+n,name:name+" Test "+c,cls:c,test:true,
-phone:"07000000"+String(n).padStart(2,"0")});n++})});save();alert("30 test learners added")}
+DB.students.push({id:"test"+Date.now()+n,name:name+" Test "+c,cls:c,test:true,phone:"07000000"+String(n).padStart(2,"0")});n++})});save();alert("30 test learners added")}
 function delTest(){if(confirm("Delete all test learners?")){DB.students=DB.students.filter(s=>!s.test);save()}}
 function savePass(){DB.settings={passNursery:+pN.value,passLower:+pL.value,passUpper:+pU.value};save();alert("Saved")}
-function promote(){if(term.value!="3")return alert("Promotion is Term 3 only");
-exam.value="EOT";if(!confirm("Promote learners above pass mark?"))return;
+function promote(){if(term.value!="3")return alert("Promotion is Term 3 only");exam.value="EOT";
+if(!confirm("Promote learners above pass mark?"))return;
 DB.students.forEach(s=>{let pass=DB.settings["pass"+level(s.cls)];
-if(avg(s)>=pass){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated";s.promoted="PROMOTED"}
-else s.promoted="REPEAT"});save();alert("Promotion done")}
+if(avg(s)>=pass){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated";s.promoted="PROMOTED"}else s.promoted="REPEAT"});save();alert("Promotion done")}
 function downloadExcel(){let subs=SUB[level(cls.value)];
-let rows=[["ELEGU ISLAMIC - "+cls.value+" Term "+term.value+" "+exam.value],
-["#","Name",...subs,"Average","Position"]];
+let rows=[["ELEGU ISLAMIC - "+cls.value+" Term "+term.value+" "+exam.value],["#","Name",...subs,"Average","Position"]];
 DB.students.filter(s=>s.cls==cls.value).forEach((s,i)=>{let m=DB.marks[key(s.id)]||{};
 rows.push([i+1,s.name,...subs.map(x=>m[x]||""),avg(s),pos(s)])});
 let ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
@@ -121,11 +105,8 @@ report.classList.remove("hidden");
 report.innerHTML=`<div style="text-align:center"><h1>ELEGU ISLAMIC</h1><p>Faith and diligence</p>
 <h2>REPORT CARD - Term ${term.value} ${exam.value} ${year.value}</h2></div>
 <p><b>Name:</b> ${s.name} &nbsp; <b>Class:</b> ${s.cls} &nbsp; <b>Position:</b> ${pos(s)}</p>
-<table><tr><th>Subject</th><th>Mark</th></tr>
-${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td></tr>`).join("")}</table>
-<p><b>Average:</b> ${avg(s)}%</p>
-${term.value=="3"?`<p><b>${s.promoted||""}</b></p>`:""}
+<table><tr><th>Subject</th><th>Mark</th></tr>${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td></tr>`).join("")}</table>
+<p><b>Average:</b> ${avg(s)}%</p>${term.value=="3"?`<p><b>${s.promoted||""}</b></p>`:""}
 <br><p>Class Teacher Sign: __________ &nbsp; Headteacher Sign: __________</p>
-<button onclick="window.print()">🖨 Print / Save PDF</button>`;
-report.scrollIntoView()}
+<button onclick="window.print()">🖨 Print / Save PDF</button>`;report.scrollIntoView()}
 </script></body></html>
