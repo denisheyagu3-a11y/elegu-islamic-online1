@@ -389,4 +389,8 @@ report.innerHTML='<button class="red" onclick="openReaders()">⬅ Stories</butto
 '<button class="blue" onclick="readAloud()">🔊 Read Aloud</button> '+(pageI>0?'<button onclick="pageI--;showPage()">⬅ Back</button> ':"")+(!last?'<button class="gold" onclick="pageI++;showPage()">Next ➡</button>':"")}
 function readAloud(){let s=STORIES[storyI];let txt=pageI>=s.p.length?s.q.join(". "):s.p[pageI];speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(txt);u.rate=.85;speechSynthesis.speak(u)}
 let nav=document.querySelector(".bottomNav");let b=document.createElement("button");b.textContent="📚 Readers";b.onclick=openReaders;nav.appendChild(b);
-</script>/body></html>
+</script><script>
+function readersForClass(){let c=cls.value;let list=STORIES.map((s,i)=>({s,i})).filter(x=>["P.4","P.5","P.6","P.7"].includes(c)?!x.s.c.startsWith("English"):true);
+report.classList.remove("hidden");report.innerHTML='<button class="red" onclick="report.classList.add(\'hidden\')">✖ Close</button><h2>📚 Readers '+c+'</h2>'+list.map(x=>'<p><button style="width:95%;text-align:left" onclick="openStory('+x.i+')">'+x.s.e+' '+x.s.t+'<br><small>'+x.s.c+'</small></button></p>').join("")}
+setInterval(()=>{let box=document.querySelector("#classHome .tiles");if(box&&!document.getElementById("readersTile")){let d=document.createElement("div");d.id="readersTile";d.className="tile";d.style.background="#0369a1";d.innerHTML="<span>📚</span><b>Readers</b>";d.onclick=readersForClass;box.appendChild(d)}},500);
+</script></body></html>
