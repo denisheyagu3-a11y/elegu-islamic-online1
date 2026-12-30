@@ -20,7 +20,7 @@ td input{width:64px;padding:7px;margin:0}.hidden{display:none}
 .result{padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0;cursor:pointer;background:#f7fff8}
 .idcard{border:4px double #0b5c2e;border-radius:14px;padding:14px;width:300px;display:inline-block;margin:8px;text-align:center;background:#fff}
 .reportPage{border:6px double #0b5c2e;outline:2px solid #e6a800;outline-offset:-14px;padding:28px;background:#fff}
-@media print{button,header,.noprint{display:none}body{background:#fff}.card{box-shadow:none}}
+@media print{button,header,.noprint{display:none}body{background:#fff}}
 </style></head><body>
 <header><b>🕌 ELEGU ISLAMIC</b><br><small>Faith and diligence</small> <span id="conn">⏳ Loading...</span></header>
 <div class="wrap">
@@ -29,7 +29,7 @@ td input{width:64px;padding:7px;margin:0}.hidden{display:none}
 <select id="teacherClass" class="hidden"></select>
 <input id="pass" type="password" placeholder="Password / Parent phone">
 <button onclick="login()">LOGIN</button><p id="msg"></p>
-<p><small>Teacher: choose your class. Parent: password is telephone.</small></p></div>
+<p><small>Teacher: choose your class, use your class password. Parent: telephone.</small></p></div>
 <div id="app" class="hidden">
 <div class="card noprint"><input id="searchBox" placeholder="🔍 Search name / phone / adm" style="width:60%" oninput="doSearch()">
 <button onclick="doSearch()">Search</button><button class="red" onclick="location.reload()">Logout</button>
@@ -52,6 +52,7 @@ Class <input id="cls" readonly style="width:70px"><button onclick="render()">Ope
 </div></div></div>
 <script>
 const SCHOOL={name:"ELEGU ISLAMIC PRIMARY SCHOOL",motto:"Faith and Diligence",address:"Elegu, Amuru District, Uganda",phone:"Tel: 07XX XXX XXX",email:"Email: eleguislamic@gmail.com",box:"P.O. Box Elegu"};
+const TEACHER_PASS={"Baby":"baby123","Middle":"middle123","Top":"top123","P.1":"p1123","P.2":"p2123","P.3":"p3123","P.4":"p4123","P.5":"p5123","P.6":"p6123","P.7":"p7123"};
 const firebaseConfig={apiKey:"AIzaSyDNBYvWyFwqfFgg2rZBxuulVgoyQH57DGM",authDomain:"elegu-school-app.firebaseapp.com",projectId:"elegu-school-app",storageBucket:"elegu-school-app.firebasestorage.app",messagingSenderId:"312964670978",appId:"1:312964670978:web:0916baad0c98406d65e91b",databaseURL:"https://elegu-school-app-default-rtdb.firebaseio.com"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database(),ref=db.ref("x9_v2");
 db.ref(".info/connected").on("value",s=>conn.textContent=s.val()?"🟢 CONNECTED":"🔴 OFFLINE");
@@ -64,25 +65,24 @@ function roleChange(){teacherClass.classList.toggle("hidden",role.value!="Class 
 ref.on("value",s=>{let v=s.val()||{};DB={...DB,...v};DB.students=Array.isArray(v.students)?v.students:Object.values(v.students||{});
 DB.students.forEach(x=>{x.cls=x.cls||x.class||"P.1";x.phone=x.phone||x.parentPhone||""});
 DB.marks=v.marks||{};DB.fees=v.fees||{};DB.attendance=v.attendance||{};DB.announcements=v.announcements||{};DB.payments=v.payments||{};
-DB.passwords=v.passwords||DB.passwords;if(!DB.passwords.Admin)DB.passwords.Admin="admin123";if(!DB.passwords.Teacher)DB.passwords.Teacher="teacher123";
+DB.passwords=v.passwords||DB.passwords;if(!DB.passwords.Admin)DB.passwords.Admin="admin123";
 DB.settings=v.settings||DB.settings;LOADED=true;msg.textContent="✅ Ready";if(ME)render()});
 function level(c){return["Baby","Middle","Top"].includes(c)?"Nursery":["P.1","P.2","P.3"].includes(c)?"Lower":"Upper"}
 function isParent(){return ME.startsWith("Parent:")}function isTeacher(){return ME=="Teacher"}function canEdit(){return ME=="Admin"||isTeacher()}
 function save(){localStorage.setItem("x9_v2_backup",JSON.stringify(DB));ref.set(DB)}
 function money(n){return "UGX "+(+n||0).toLocaleString()}
 function feeOf(s){let f=DB.fees[s.id]||{},t=f.total||FEE[level(s.cls)],p=f.paid||0;return{total:t,paid:p,balance:t-p}}
-function schoolHead(){return `<div style="text-align:center"><div style="font-size:42px">🕌</div><h1 style="color:#0b5c2e;margin:2px">${SCHOOL.name}</h1>
-<p style="margin:2px"><b><i>"${SCHOOL.motto}"</i></b><br>${SCHOOL.address}<br>${SCHOOL.box} | ${SCHOOL.phone}<br>${SCHOOL.email}</p><hr style="border:2px solid #e6a800"></div>`}
+function schoolHead(){return `<div style="text-align:center"><div style="font-size:42px">🕌</div><h1 style="color:#0b5c2e;margin:2px">${SCHOOL.name}</h1><p style="margin:2px"><b><i>"${SCHOOL.motto}"</i></b><br>${SCHOOL.address}<br>${SCHOOL.box} | ${SCHOOL.phone}<br>${SCHOOL.email}</p><hr style="border:2px solid #e6a800"></div>`}
 function login(){let r=role.value,p=pass.value.trim();
 if(r=="Admin"&&(p==DB.passwords.Admin||p=="admin123"))ME="Admin";
-else if(r=="Class Teacher"&&(p==DB.passwords.Teacher||p=="teacher123")){ME="Teacher";MYCLASS=teacherClass.value;cls.value=MYCLASS}
+else if(r=="Class Teacher"&&p==TEACHER_PASS[teacherClass.value]){ME="Teacher";MYCLASS=teacherClass.value;cls.value=MYCLASS}
 else if(r=="Parent"&&DB.students.some(s=>s.phone==p)){ME="Parent:"+p;let s=DB.students.find(x=>x.phone==p);MYCLASS=s.cls;cls.value=s.cls;FOCUS=s.id}
-else return msg.textContent=LOADED?"Wrong password / phone":"Wait loading...";
+else return msg.textContent=LOADED?"Wrong password for that class / phone":"Wait loading...";
 document.getElementById("login").classList.add("hidden");app.classList.remove("hidden");
 if(isTeacher()||isParent())openClass(MYCLASS);else render()}
 function backHome(){if(isTeacher()||isParent())return openClass(MYCLASS);SECTION="";FOCUS="";classHome.classList.add("hidden");detail.classList.add("hidden");render()}
 function backToClass(){SECTION="";detail.classList.add("hidden");render()}
-function openClass(c){if((isTeacher()||isParent())&&c!=MYCLASS)return;cls.value=c;SECTION="";FOCUS=isParent()?FOCUS:"";render()}
+function openClass(c){if((isTeacher()||isParent())&&c!=MYCLASS)return;cls.value=c;SECTION="";render()}
 function openSection(sec){SECTION=sec;render();detail.scrollIntoView()}
 function openLearner(id){let s=DB.students.find(x=>x.id==id);if(isTeacher()&&s.cls!=MYCLASS)return;cls.value=s.cls;FOCUS=id;SECTION="list";searchResults.innerHTML="";render()}
 function pool(){if(isParent())return DB.students.filter(s=>s.phone==ME.slice(7));if(isTeacher())return DB.students.filter(s=>s.cls==MYCLASS);return DB.students}
@@ -94,23 +94,12 @@ function total(s){let m=DB.marks[key(s.id)]||{};return SUB[level(s.cls)].reduce(
 function avg(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].map(x=>+m[x]).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
 function pos(s){let a=DB.students.filter(x=>x.cls==s.cls).sort((x,y)=>total(y)-total(x));return a.findIndex(x=>x.id==s.id)+1}
 function grade(m){m=+m;if(!m)return"-";return m>=75?1:m>=70?2:m>=65?3:m>=60?4:m>=55?5:m>=50?6:m>=45?7:m>=40?8:9}
-function aggregate(s){if(!["P.4","P.5","P.6","P.7"].includes(s.cls))return"-";let m=DB.marks[key(s.id)]||{};
-let subs=["English","Mathematics","Science","Social Studies"];if(subs.some(x=>!m[x]))return"-";
-return subs.reduce((a,x)=>a+grade(m[x]),0)}
+function aggregate(s){if(!["P.4","P.5","P.6","P.7"].includes(s.cls))return"-";let m=DB.marks[key(s.id)]||{},subs=["English","Mathematics","Science","Social Studies"];
+if(subs.some(x=>!m[x]))return"-";return subs.reduce((a,x)=>a+grade(m[x]),0)}
 function division(s){let a=aggregate(s);if(a=="-")return"-";return a<=12?"I":a<=23?"II":a<=29?"III":a<=34?"IV":"U"}
 function remark(m){return m>=80?"Excellent":m>=70?"Very Good":m>=60?"Good":m>=50?"Fair":m>=40?"Try Harder":"Needs Improvement"}
-function teacherComment(s){let a=avg(s);return a>=80?`${s.name} has performed excellently. Keep up the outstanding work.`:
-a>=70?`${s.name} has performed very well. Continue working hard.`:
-a>=60?`${s.name} has performed well. More effort will bring even better results.`:
-a>=50?`${s.name} has performed fairly. More revision and concentration are needed.`:
-a>=40?`${s.name} needs to work harder, especially in weak subjects. Parent support is requested.`:
-`${s.name} has performed below expectation. Serious effort, regular attendance and parent support are needed.`}
-function headComment(s){let a=avg(s);return a>=80?"Excellent performance. The school is proud of you. Keep shining.":
-a>=70?"Very good performance. Maintain this standard.":
-a>=60?"Good performance. Aim higher next term.":
-a>=50?"Fair performance. There is room for improvement.":
-a>=40?"Below average. Work harder and seek help from teachers.":
-"Poor performance. Parents are requested to meet the class teacher."}
+function teacherComment(s){let a=avg(s);return a>=80?`${s.name} has performed excellently. Keep up the outstanding work.`:a>=70?`${s.name} has performed very well. Continue working hard.`:a>=60?`${s.name} has performed well. More effort will bring even better results.`:a>=50?`${s.name} has performed fairly. More revision and concentration are needed.`:a>=40?`${s.name} needs to work harder, especially in weak subjects. Parent support is requested.`:`${s.name} has performed below expectation. Serious effort, regular attendance and parent support are needed.`}
+function headComment(s){let a=avg(s);return a>=80?"Excellent performance. The school is proud of you. Keep shining.":a>=70?"Very good performance. Maintain this standard.":a>=60?"Good performance. Aim higher next term.":a>=50?"Fair performance. There is room for improvement.":a>=40?"Below average. Work harder and seek help from teachers.":"Poor performance. Parents are requested to meet the class teacher."}
 function render(){
 who.innerHTML=isParent()?"👨‍👩‍👧 Parent: only your child, no fees":isTeacher()?`👩‍🏫 Teacher: only ${MYCLASS}, no fees`:"👑 Admin: all classes + fees";
 let classes=isParent()||isTeacher()?[MYCLASS]:CLASSES;
@@ -137,29 +126,23 @@ sec_admin.innerHTML=ME!="Admin"?"":`<h3>Admin - ${c}</h3><input id="newName" pla
 <button onclick="addLearner()">Add Learner</button><button class="gold" onclick="addFullTest()">⭐ Add Full Test</button><button class="red" onclick="delTest()">Delete Test</button><br>
 Pass N <input id="pN" type="number" value="${DB.settings.passNursery}" style="width:55px"> L <input id="pL" type="number" value="${DB.settings.passLower}" style="width:55px">
 U <input id="pU" type="number" value="${DB.settings.passUpper}" style="width:55px"><button onclick="savePass()">Save Pass</button>
-<button class="gold" onclick="promote()">Term 3 Promotion</button>`;
-sec_list.innerHTML=schoolHead()+`<h3>👥 ${c} Class List</h3>`+list.map((s,i)=>`<p>${i+1}. <b>${s.name}</b> ${s.adm||""} ${s.gender||""} Age ${s.age||""}<br>Parent ${s.parentName||""} 📞 ${s.phone}
-${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p><hr>`).join("");
+<button class="gold" onclick="promote()">Term 3 Promotion</button>
+<p><b>Teacher passwords:</b><br>${Object.entries(TEACHER_PASS).map(([k,v])=>k+": "+v).join("<br>")}</p>`;
+sec_list.innerHTML=schoolHead()+`<h3>👥 ${c} Class List</h3>`+list.map((s,i)=>`<p>${i+1}. <b>${s.name}</b> ${s.adm||""} ${s.gender||""} Age ${s.age||""}<br>Parent ${s.parentName||""} 📞 ${s.phone}${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p><hr>`).join("");
 let att=DB.attendance[attDate.value+"_"+c]||{};
-attendance.innerHTML=list.map(s=>`<p>${s.name}: <select ${canEdit()?"":"disabled"} onchange="setAtt('${s.id}',this.value)">
-<option value="" ${!att[s.id]?"selected":""}>Not marked</option><option ${att[s.id]=="Present"?"selected":""}>Present</option>
-<option ${att[s.id]=="Absent"?"selected":""}>Absent</option><option ${att[s.id]=="Late"?"selected":""}>Late</option></select></p>`).join("");
+attendance.innerHTML=list.map(s=>`<p>${s.name}: <select ${canEdit()?"":"disabled"} onchange="setAtt('${s.id}',this.value)"><option value="" ${!att[s.id]?"selected":""}>Not marked</option><option ${att[s.id]=="Present"?"selected":""}>Present</option><option ${att[s.id]=="Absent"?"selected":""}>Absent</option><option ${att[s.id]=="Late"?"selected":""}>Late</option></select></p>`).join("");
 let subs=SUB[level(c)],upper=["P.4","P.5","P.6","P.7"].includes(c);
 grid.innerHTML=`<table><tr><th>#</th><th>Name</th>${subs.map(s=>`<th>${s}</th>`).join("")}<th>Total</th><th>Avg</th><th>Pos</th>${upper?"<th>Agg</th><th>Div</th>":""}</tr>`+
-list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${subs.map(sub=>`<td><input data-r="${i}" data-c="${sub}" value="${(DB.marks[key(s.id)]||{})[sub]||""}" ${canEdit()?"":"disabled"} onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`).join("")}
-<td><b>${total(s)}</b></td><td>${avg(s)}</td><td>${pos(s)}</td>${upper?`<td><b>${aggregate(s)}</b></td><td><b>${division(s)}</b></td>`:""}</tr>`).join("")+"</table>";
+list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${subs.map(sub=>`<td><input data-r="${i}" data-c="${sub}" value="${(DB.marks[key(s.id)]||{})[sub]||""}" ${canEdit()?"":"disabled"} onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`).join("")}<td><b>${total(s)}</b></td><td>${avg(s)}</td><td>${pos(s)}</td>${upper?`<td><b>${aggregate(s)}</b></td><td><b>${division(s)}</b></td>`:""}</tr>`).join("")+"</table>";
 sec_subjects.innerHTML=schoolHead()+`<h3>📚 ${c} Subjects</h3>`+subs.map((s,i)=>`<p>${i+1}. <b>${s}</b></p>`).join("");
 sec_fees.innerHTML=ME!="Admin"?"":schoolHead()+`<h3>💰 ${c} Fees - Admin Only</h3>`+list.map(s=>{let f=feeOf(s);
-return `<p><b>${s.name}</b> Total ${money(f.total)} Paid ${money(f.paid)} <b>Balance ${money(f.balance)}</b><br>
-<input id="pay_${s.id}" type="number" placeholder="Amount"><select id="method_${s.id}"><option>MTN Mobile Money</option><option>Airtel Money</option><option>Cash</option></select>
-<input id="txn_${s.id}" placeholder="Txn ID"><button class="blue" onclick="recordPay('${s.id}')">Record</button></p><hr>`}).join("");
+return `<p><b>${s.name}</b> Total ${money(f.total)} Paid ${money(f.paid)} <b>Balance ${money(f.balance)}</b><br><input id="pay_${s.id}" type="number" placeholder="Amount"><select id="method_${s.id}"><option>MTN Mobile Money</option><option>Airtel Money</option><option>Cash</option></select><input id="txn_${s.id}" placeholder="Txn ID"><button class="blue" onclick="recordPay('${s.id}')">Record</button></p><hr>`}).join("");
 sec_reports.innerHTML=`<h3>📄 ${c} Report Cards</h3>`+list.map(s=>`<p><b>${s.name}</b> Total ${total(s)} Avg ${avg(s)} Pos ${pos(s)} ${upper?`Agg ${aggregate(s)} Div ${division(s)}`:""} <button onclick="reportCard('${s.id}')">Open</button></p>`).join("");
 sec_id.innerHTML=`<h3>🆔 ${c} ID Cards</h3><button onclick="window.print()">🖨 Print</button><br>`+list.map(s=>`<div class="idcard">${schoolHead()}<div style="font-size:50px">👤</div><b>${s.name}</b><br>${s.cls} | ${s.adm||""}<br>Parent 📞 ${s.phone}<br>${year.value}</div>`).join("");}
 function postAnn(){DB.announcements[Date.now()]={title:annTitle.value,body:annBody.value,date:new Date().toLocaleDateString()};save()}
 function delAnn(id){delete DB.announcements[id];save()}
 function setAtt(id,v){let ak=attDate.value+"_"+cls.value;DB.attendance[ak]=DB.attendance[ak]||{};DB.attendance[ak][id]=v;save()}
-function recordPay(id){let amt=+document.getElementById("pay_"+id).value;if(!amt)return alert("Enter amount");let s=DB.students.find(x=>x.id==id),f=feeOf(s);
-DB.fees[id]={total:f.total,paid:f.paid+amt};DB.payments[Date.now()]={studentId:id,amount:amt,method:document.getElementById("method_"+id).value,txn:document.getElementById("txn_"+id).value,date:new Date().toLocaleDateString()};save()}
+function recordPay(id){let amt=+document.getElementById("pay_"+id).value;if(!amt)return alert("Enter amount");let s=DB.students.find(x=>x.id==id),f=feeOf(s);DB.fees[id]={total:f.total,paid:f.paid+amt};DB.payments[Date.now()]={studentId:id,amount:amt,method:document.getElementById("method_"+id).value,txn:document.getElementById("txn_"+id).value,date:new Date().toLocaleDateString()};save()}
 function enterDown(e,r,c){if(e.key=="Enter"){e.preventDefault();document.querySelector(`input[data-r="${r+1}"][data-c="${c}"]`)?.focus()}}
 function setMark(id,sub,v){DB.marks[key(id)]=DB.marks[key(id)]||{};DB.marks[key(id)][sub]=+v||"";save()}
 function addLearner(){let id=Date.now()+"";DB.students.push({id,name:newName.value,cls:cls.value,phone:newPhone.value,adm:"ELE/"+id.slice(-4)});DB.fees[id]={total:FEE[level(cls.value)],paid:0};save()}
@@ -172,26 +155,19 @@ let t=FEE[level(c)];DB.fees[id]={total:t,paid:[t,t/2,50000][di]};
 [1,2,3].forEach(tm=>["BOT","MOT","EOT"].forEach(ex=>{let k=`2027_T${tm}_${ex}_${id}`;DB.marks[k]={};SUB[level(c)].forEach(sub=>DB.marks[k][sub]=45+Math.floor(Math.random()*51))}));n++}));save();alert("Done")}
 function delTest(){if(confirm("Delete test?")){DB.students=DB.students.filter(s=>!s.test);save()}}
 function savePass(){DB.settings={passNursery:+pN.value,passLower:+pL.value,passUpper:+pU.value};save()}
-function promote(){if(term.value!="3")return alert("Term 3 only");exam.value="EOT";if(!confirm("Promote?"))return;
-DB.students.forEach(s=>{if(avg(s)>=DB.settings["pass"+level(s.cls)]){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated";s.promoted="PROMOTED"}else s.promoted="REPEAT"});save()}
+function promote(){if(term.value!="3")return alert("Term 3 only");exam.value="EOT";if(!confirm("Promote?"))return;DB.students.forEach(s=>{if(avg(s)>=DB.settings["pass"+level(s.cls)]){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated";s.promoted="PROMOTED"}else s.promoted="REPEAT"});save()}
 function downloadExcel(){let subs=SUB[level(cls.value)],upper=["P.4","P.5","P.6","P.7"].includes(cls.value);
-let rows=[[SCHOOL.name],[SCHOOL.motto],[SCHOOL.address+" | "+SCHOOL.phone+" | "+SCHOOL.email],
-[`Marksheet ${cls.value} Term ${term.value} ${exam.value} ${year.value}`],
-["#","Adm","Name","Phone",...subs,"Total","Average","Position",...(upper?["Aggregate","Division"]:[])]];
-DB.students.filter(s=>s.cls==cls.value).forEach((s,i)=>{let m=DB.marks[key(s.id)]||{};
-rows.push([i+1,s.adm||"",s.name,s.phone,...subs.map(x=>m[x]||""),total(s),avg(s),pos(s),...(upper?[aggregate(s),division(s)]:[])])});
+let rows=[[SCHOOL.name],[SCHOOL.motto],[SCHOOL.address+" | "+SCHOOL.phone],[`Marksheet ${cls.value} Term ${term.value} ${exam.value} ${year.value}`],["#","Adm","Name","Phone",...subs,"Total","Average","Position",...(upper?["Aggregate","Division"]:[])]];
+DB.students.filter(s=>s.cls==cls.value).forEach((s,i)=>{let m=DB.marks[key(s.id)]||{};rows.push([i+1,s.adm||"",s.name,s.phone,...subs.map(x=>m[x]||""),total(s),avg(s),pos(s),...(upper?[aggregate(s),division(s)]:[])])});
 let ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Marksheet");XLSX.writeFile(wb,`Marksheet_${cls.value}.xlsx`)}
 function reportCard(id){let s=DB.students.find(x=>x.id==id),subs=SUB[level(s.cls)],m=DB.marks[key(id)]||{},upper=["P.4","P.5","P.6","P.7"].includes(s.cls);
 report.classList.remove("hidden");
-report.innerHTML=`<div class="reportPage">${schoolHead()}
-<h2 style="text-align:center">LEARNER'S REPORT CARD<br>Term ${term.value} - ${exam.value} - ${year.value}</h2>
-<table><tr><td><b>Name:</b> ${s.name}</td><td><b>Class:</b> ${s.cls}</td></tr>
-<tr><td><b>Adm No:</b> ${s.adm||""}</td><td><b>Position:</b> ${pos(s)} out of ${DB.students.filter(x=>x.cls==s.cls).length}</td></tr>
-<tr><td><b>Parent:</b> ${s.parentName||""}</td><td><b>Phone:</b> ${s.phone}</td></tr></table><br>
+report.innerHTML=`<div class="reportPage">${schoolHead()}<h2 style="text-align:center">LEARNER'S REPORT CARD<br>Term ${term.value} - ${exam.value} - ${year.value}</h2>
+<table><tr><td><b>Name:</b> ${s.name}</td><td><b>Class:</b> ${s.cls}</td></tr><tr><td><b>Adm No:</b> ${s.adm||""}</td><td><b>Position:</b> ${pos(s)} out of ${DB.students.filter(x=>x.cls==s.cls).length}</td></tr><tr><td><b>Parent:</b> ${s.parentName||""}</td><td><b>Phone:</b> ${s.phone}</td></tr></table><br>
 <table><tr><th>Subject</th><th>Mark %</th>${upper?"<th>Grade</th>":""}<th>Remark</th></tr>
 ${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td>${upper?`<td>${grade(m[x])}</td>`:""}<td>${m[x]?remark(m[x]):"-"}</td></tr>`).join("")}
 <tr><td><b>TOTAL</b></td><td><b>${total(s)}</b></td>${upper?"<td></td>":""}<td><b>Average ${avg(s)}%</b></td></tr></table>
-${upper?`<h3 style="text-align:center">Aggregate: ${aggregate(s)} &nbsp; | &nbsp; Division: ${division(s)}</h3>`:`<h3 style="text-align:center">Average: ${avg(s)}%</h3>`}
+${upper?`<h3 style="text-align:center">Aggregate: ${aggregate(s)} | Division: ${division(s)}</h3>`:`<h3 style="text-align:center">Average: ${avg(s)}%</h3>`}
 ${term.value=="3"&&s.promoted?`<h3 style="text-align:center">${s.promoted}</h3>`:""}
 <p><b>Class Teacher's Comment:</b><br>${teacherComment(s)}<br><br>Signature: __________________ Date: __________</p>
 <p><b>Headteacher's Comment:</b><br>${headComment(s)}<br><br>Signature: __________________ Stamp: __________</p>
