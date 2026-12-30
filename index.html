@@ -1,78 +1,131 @@
-<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>X9 School System V3 Tiles</title>
+<!DOCTYPE html><html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELEGU ISLAMIC</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <style>
-body{font-family:Arial;margin:0;background:#f1f5f9}header{background:#000;color:#fff;padding:14px;text-align:center;border-bottom:4px solid #22c55e}header h1{margin:0;letter-spacing:3px}header h1 span{color:#22c55e}.wrap{max-width:1100px;margin:auto;padding:12px}.card{background:#fff;padding:14px;border-radius:14px;margin:10px 0}input,select,textarea{width:100%;padding:11px;margin:5px 0;border:1px solid #ccc;border-radius:9px;box-sizing:border-box}button{padding:11px 14px;border:0;border-radius:9px;background:#000;color:#fff;font-weight:700;margin:3px}.green{background:#16a34a}.grey{background:#64748b}.red{background:#dc2626}.blue{background:#2563eb}.orange{background:#ea580c}.purple{background:#7c3aed}.pink{background:#db2777}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #ddd;padding:7px}th{background:#000;color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.grid{grid-template-columns:1fr}}.flex{display:flex;gap:8px;flex-wrap:wrap}.small{font-size:12px;color:#555}.official{border:2px solid #000;padding:12px;text-align:center;border-radius:8px}.badge{background:#dcfce7;padding:3px 8px;border-radius:20px;font-size:12px}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}@media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}.tile{border-radius:18px;padding:22px 10px;text-align:center;color:#fff;cursor:pointer;box-shadow:0 4px 10px #0003}.tile:active{transform:scale(.97)}.tile .icon{font-size:38px}.tile b{display:block;font-size:18px;margin-top:6px}.tile small{opacity:.9}.back{background:#334155}
+body{font-family:Arial;margin:0;background:#eef5ef}header{background:#0b5c2e;color:#fff;padding:14px}
+.wrap{max-width:1100px;margin:auto;padding:12px}.card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;overflow:auto}
+button{background:#0b5c2e;color:#fff;border:0;padding:11px;border-radius:9px;margin:4px;font-weight:bold}
+.gold{background:#e6a800;color:#111}.red{background:#b91c1c}input,select{padding:10px;margin:4px;border:1px solid #bbb;border-radius:8px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:6px;text-align:left}
+td input{width:64px;padding:7px;margin:0}.bar{background:#0b5c2e;color:#fff;padding:5px;border-radius:5px;margin:3px 0}
+.hidden{display:none}@media print{button,header,.noprint{display:none}}
 </style></head><body>
-<header><h1>X<span>9</span> SCHOOL SYSTEM</h1><div id="schoolTop">Your School • Powered by X9</div><div id="conn">Connecting... 🟡</div><div><span id="who"></span> <button class="grey" onclick="location.reload()">Logout</button></div></header>
+<header><b>🕌 ELEGU ISLAMIC</b><br><small>Faith and diligence</small></header>
 <div class="wrap">
-<div id="loginBox" class="card" style="max-width:520px;margin:20px auto;text-align:center"><h1>X9</h1><h2>Login</h2><select id="roleSel"><option>Admin</option><option>Class Teacher</option><option>Parent</option></select><div id="loginClassBox" style="display:none"><label>Select Your Class (Teacher Only):</label><select id="loginClass"></select></div><input id="passIn" type="password" placeholder="Password / Parent: Enter Parent Tel"><button onclick="login()" style="width:100%">Login to X9</button><p class="small">Teacher must select class. Parent login with parent telephone number.</p></div>
-<div id="main" style="display:none"><div id="homeTiles"></div>
-<div id="tab-Dashboard" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><div class="official"><span id="dashLogo"></span><h2 id="dashSchool">Your School</h2><p id="dashMotto">Powered by X9</p></div><h2>Dashboard - <span class="roleTxt"></span> <span id="teacherClassShow"></span></h2><div class="grid"><div class="card">👥 Learners<h1 id="cLearners">0</h1></div><div class="card">📝 Marks<h1 id="cMarks">0</h1></div><div class="card">💰 Fees Collected<h1 id="cFees">0</h1></div><div class="card">✅ Present Today<h1 id="cAtt">0</h1></div></div><div id="dashInfo"></div><h3>📢 Announcements</h3><div id="dashNews"></div></div>
-<div id="tab-Learners" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>👥 Register Learner ONCE</h2><p class="small" id="teacherNote"></p><div class="grid"><input id="lName" placeholder="Learner Full Name *"><select id="lClass"></select><input id="lParent" placeholder="Parent Name *"><input id="lTel" placeholder="Parent Tel * e.g. 0771234567"></div><button onclick="addLearner()">+ Register Learner Once</button><input id="sLearner" placeholder="🔍 Search learner..." oninput="render()"><div id="learnerList"></div></div>
-<div id="tab-Marks" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>📝 Marks</h2><div class="grid"><select id="mLearner" onchange="updateSubj()"></select><select id="mSubject"></select><select id="mExam"><option>BOT</option><option>MID</option><option>END</option></select><input id="mMark" type="number" placeholder="Mark /100"></div><button onclick="addMark()">Save Mark</button><div id="markList"></div></div>
-<div id="tab-Fees" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>💰 Fees</h2><div class="grid"><select id="fLearner"></select><input id="fAmount" type="number" placeholder="Amount Paid UGX"><input id="fTotal" type="number" placeholder="Total Fees UGX"><select id="fTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></div><button class="green" onclick="addFee()">Save Payment</button><div id="feeList"></div></div>
-<div id="tab-Attendance" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>✅ Attendance Today</h2><input type="date" id="aDate" onchange="render()"><div id="attList"></div></div>
-<div id="tab-Announcements" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>📢 Announcements</h2><div id="newsForm"><input id="nTitle" placeholder="Title"><textarea id="nBody" placeholder="Message"></textarea><button class="orange" onclick="addNews()">Post Announcement</button></div><div id="newsList"></div></div>
-<div id="tab-Reports" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>📄 Word A4 Printing</h2><div class="grid"><select id="rLearner"></select><select id="rClass"></select></div><div class="flex"><button class="purple" onclick="wordClassList()">📄 Class List A4</button><button class="purple" onclick="wordMarksheet()">📄 Marksheet A4</button><button class="purple" onclick="wordReport()">📄 Report Card A4</button><button class="purple" onclick="wordID()">📄 ID Card A4</button></div><div id="reportBox" class="card"></div></div>
-<div id="tab-Parent" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>👨‍👩‍👧 My Child</h2><div id="parentBox"></div></div>
-<div id="tab-Settings" class="tab card" style="display:none"><button class="back" onclick="showHome()">⬅ Tiles</button><h2>⚙️ Admin Settings</h2><h3>🏫 School Name + Logo</h3><div class="grid"><input id="setSchool" placeholder="School Name"><input id="setMotto" placeholder="Motto"><input id="setHead" placeholder="Headteacher Name"><input id="setTel" placeholder="Tel / Location"></div><button onclick="saveSchoolInfo()">Save School Info</button><input type="file" accept="image/*" onchange="uploadLogo(event)"><div id="logoPreview"></div><button class="red" onclick="removeLogo()">Remove Logo</button><h3>📚 Subjects</h3><label>Nursery:</label><input id="subjNursery"><label>Lower P.1-P.3:</label><input id="subjLower"><label>Upper P.4-P.7:</label><input id="subjUpper"><button onclick="saveSubjects()">Save Subjects</button><h3>🎓 Grading</h3><select id="gradingSel"><option value="uneb">UNEB Upper + Position Lower + A-B-C Nursery</option><option value="abc">All A-B-C</option><option value="position">Position Only</option><option value="percent">Percentage Only</option></select><button onclick="saveGrading()">Save Grading</button><h3>🔑 Passwords (Admin Only)</h3><div id="passBox"></div><h3>Classes</h3><div class="flex"><input id="newClass" placeholder="New Class"><button onclick="addClass()">+ Add Class</button></div><div id="classList2"></div></div>
+<div id="login" class="card"><h2>Login</h2>
+<select id="role"><option>Admin</option><option>Class Teacher</option><option>Parent</option></select>
+<input id="pass" type="password" placeholder="Password / Parent phone">
+<button onclick="login()">LOGIN</button><p id="msg"></p></div>
+
+<div id="app" class="hidden">
+<div class="card noprint">
+Year <input id="year" type="number" value="2027" style="width:80px">
+Term <select id="term"><option>1</option><option>2</option><option>3</option></select>
+Exam <select id="exam"><option>BOT</option><option>MOT</option><option>EOT</option></select>
+Class <select id="cls"></select>
+<button onclick="render()">Open</button><button class="red" onclick="location.reload()">Logout</button>
+</div>
+<div id="dash" class="card"></div>
+<div id="adminBox" class="card noprint"></div>
+<div class="card"><h3>Marks Grid: type mark, press Enter</h3><div id="grid"></div>
+<button class="gold" onclick="downloadExcel()">⬇ Download Marksheet Excel</button></div>
+<div class="card"><h3>Learners / Report Cards</h3><div id="learners"></div></div>
+<div id="report" class="card hidden"></div>
 </div></div>
+
 <script>
-let DB={learners:{},marks:{},fees:{},attendance:{},announcements:{},classes:['Baby','Middle','Top','P.1','P.2','P.3','P.4','P.5','P.6','P.7'],subjects:{nursery:['LA1','LA2','LA3','LA4','LA5'],lower:['ENG','MTC','LIT1','LIT2','RE'],upper:['ENG','MTC','SCI','SST']},grading:'uneb',schoolName:'Your School',motto:'Powered by X9',headName:'X9 Owner',schoolTel:'',logo:'',passwords:{Admin:'x9admin','Class Teacher':'teacher123'}};
-let ROLE='',TEACHER_CLASS='P.1',PARENT_TEL='',L=[],M=[],F=[],db=null;const $=id=>document.getElementById(id);
-function levelOf(c){if(['Baby','Middle','Top'].includes(c))return'nursery';if(['P.1','P.2','P.3'].includes(c))return'lower';return'upper'}
-function subjectsFor(c){return(DB.subjects&&DB.subjects[levelOf(c)])||DB.subjects.upper}
-function gradeFor(m,lv){m=+m;if(DB.grading=='abc')return m>=80?'A':m>=60?'B':'C';if(DB.grading=='position'||DB.grading=='percent')return'';if(lv=='upper'){if(m>=90)return'D1';if(m>=80)return'D2';if(m>=70)return'C3';if(m>=60)return'C4';if(m>=50)return'C5';if(m>=40)return'P6';if(m>=30)return'P7';return'F9'}return''}
-function aggP(g){return{D1:1,D2:2,C3:3,C4:4,C5:5,P6:6,P7:7,F9:9}[g]||9}
-function divOf(a){return a<=12?'Div 1':a<=23?'Div 2':a<=29?'Div 3':a<=34?'Div 4':'U'}
-function totalFor(k,e){return M.filter(m=>m.learner==k&&m.exam==e).reduce((a,b)=>a+(+b.mark||0),0)}
-function posFor(k,cls,e){let t=L.filter(l=>l.cls==cls).map(l=>({k:l._k,t:totalFor(l._k,e)})).sort((a,b)=>b.t-a.t);let i=t.findIndex(x=>x.k==k);return i>=0?i+1:''}
-function logoHTML(){return DB.logo?'<img src="'+DB.logo+'" style="max-height:70px">':''}
-function officialHeader(t){return'<div class="official">'+logoHTML()+'<h2>X9 • '+DB.schoolName+'</h2><p>'+DB.motto+(DB.schoolTel?' • '+DB.schoolTel:'')+'</p><h3>'+t+'</h3><p>Date: '+new Date().toLocaleDateString()+'</p></div>'}
-function officialFooter(){return'<br><br><div style="display:flex;justify-content:space-between;text-align:center"><div>____<br>Class Teacher</div><div>____<br>Admin: '+(DB.headName||'')+'</div><div style="border:1px dashed #000;padding:10px">SCHOOL STAMP</div></div><p style="text-align:center;font-size:11px">Official • '+DB.schoolName+' • Powered by X9</p>'}
-try{const cfg={apiKey:"AIzaSyDNBYvWyFwqfFgg2rZBxuulVgoyQH57DGM",authDomain:"elegu-school-app.firebaseapp.com",projectId:"elegu-school-app",storageBucket:"elegu-school-app.firebasestorage.app",messagingSenderId:"312964670978",appId:"1:312964670978:web:0916baad0c98406d65e91b"};firebase.initializeApp(cfg);db=firebase.database();db.ref('.info/connected').on('value',s=>{$('conn').innerHTML=s.val()?'🟢 X9 REALTIME CONNECTED ✅':'🔴 OFFLINE'});db.ref('x9_v2').on('value',snap=>{let v=snap.val();if(v)DB={...DB,...v};DB.fees=DB.fees||{};DB.attendance=DB.attendance||{};DB.announcements=DB.announcements||{};toArr();render();localStorage.setItem('x9_v2_backup',JSON.stringify(DB))})}catch(e){$('conn').innerHTML='Offline Backup Mode'}
-function toArr(){L=Object.entries(DB.learners||{}).map(([k,v])=>({...v,_k:k}));M=Object.entries(DB.marks||{}).map(([k,v])=>({...v,_k:k}));F=Object.entries(DB.fees||{}).map(([k,v])=>({...v,_k:k}))}
-function save(){if(db)db.ref('x9_v2').set(DB).catch(e=>alert('Save failed: '+e.message));else{localStorage.setItem('x9_v2_backup',JSON.stringify(DB));toArr();render()}}
-$('roleSel').addEventListener('change',e=>{$('loginClassBox').style.display=e.target.value=='Class Teacher'?'block':'none'});
-function login(){let r=$('roleSel').value,p=$('passIn').value.trim();if(r=='Parent'){let tel=p.replace(/\D/g,'');let found=L.find(l=>(l.tel||'').replace(/\D/g,'').endsWith(tel.slice(-9)));if(!found)return alert('Parent tel not found');PARENT_TEL=found.tel;ROLE='Parent';enter();return}if(r=='Class Teacher')TEACHER_CLASS=$('loginClass').value||'P.1';if(DB.passwords&&p==DB.passwords[r]){ROLE=r;enter()}else alert('Wrong password')}
-function enter(){$('loginBox').style.display='none';$('main').style.display='block';$('who').innerText=ROLE+(ROLE=='Class Teacher'?' - '+TEACHER_CLASS:'');document.querySelectorAll('.roleTxt').forEach(e=>e.innerText=ROLE);showHome();alert('Welcome to X9 '+ROLE+' ✅')}
-function buildTiles(){let t=[['Dashboard','🏠','#000','Home'],['Learners','👥','#2563eb',visibleLearners().length+' learners'],['Marks','📝','#7c3aed',M.length+' marks'],['Fees','💰','#16a34a','Payments'],['Attendance','✅','#0d9488','Today'],['Announcements','📢','#ea580c','News'],['Reports','📄','#db2777','Word A4']];if(ROLE=='Parent')t=[['Dashboard','🏠','#000','Home'],['Parent','👨‍👩‍👧','#db2777','My child'],['Announcements','📢','#ea580c','News'],['Reports','📄','#7c3aed','Report card']];if(ROLE=='Admin')t.push(['Settings','⚙️','#334155','Admin only']);$('homeTiles').innerHTML='<div class="tiles">'+t.map(x=>'<div class="tile" style="background:'+x[2]+'" onclick="showTab(\''+x[0]+'\')"><div class="icon">'+x[1]+'</div><b>'+x[0]+'</b><small>'+x[3]+'</small></div>').join('')+'</div>'}
-function showHome(){document.querySelectorAll('.tab').forEach(e=>e.style.display='none');$('homeTiles').style.display='block';buildTiles();render()}
-function showTab(t){$('homeTiles').style.display='none';document.querySelectorAll('.tab').forEach(e=>e.style.display='none');$('tab-'+t).style.display='block';render()}
-function visibleLearners(){if(ROLE=='Class Teacher')return L.filter(l=>l.cls==TEACHER_CLASS);if(ROLE=='Parent')return L.filter(l=>l.tel==PARENT_TEL);return L}
-function updateSubj(){let l=L.find(x=>x._k==$('mLearner').value);let s=l?subjectsFor(l.cls):subjectsFor('P.4');$('mSubject').innerHTML=s.map(x=>'<option>'+x+'</option>').join('')}
-function fill(){let allCls=(DB.classes||[]).map(c=>'<option>'+c+'</option>').join('');if($('loginClass').innerHTML!=allCls)$('loginClass').innerHTML=allCls;let lc=$('lClass');if(ROLE=='Class Teacher'){lc.innerHTML='<option>'+TEACHER_CLASS+'</option>';lc.disabled=true;$('teacherNote').innerHTML='🔒 Only '+TEACHER_CLASS}else{lc.innerHTML=allCls;lc.disabled=false;$('teacherNote').innerHTML='Admin: any class'}$('rClass').innerHTML=ROLE=='Class Teacher'?'<option>'+TEACHER_CLASS+'</option>':allCls;let opts=visibleLearners().map(l=>'<option value="'+l._k+'">'+l.name+' - '+l.cls+'</option>').join('');['mLearner','rLearner','fLearner'].forEach(id=>{if($(id))$(id).innerHTML=opts});updateSubj();if(!$('aDate').value)$('aDate').value=new Date().toISOString().slice(0,10);if(document.activeElement.tagName!='INPUT'&&document.activeElement.tagName!='SELECT'&&document.activeElement.tagName!='TEXTAREA'){$('setSchool').value=DB.schoolName||'';$('setMotto').value=DB.motto||'';$('setHead').value=DB.headName||'';$('setTel').value=DB.schoolTel||'';$('subjNursery').value=(DB.subjects.nursery||[]).join(', ');$('subjLower').value=(DB.subjects.lower||[]).join(', ');$('subjUpper').value=(DB.subjects.upper||[]).join(', ');$('gradingSel').value=DB.grading}}
-function uploadLogo(e){if(ROLE!=='Admin')return alert('Only Admin');let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{DB.logo=r.result;save()};r.readAsDataURL(f)}
-function removeLogo(){DB.logo='';save()}
-function saveSchoolInfo(){if(ROLE!=='Admin')return;DB.schoolName=$('setSchool').value||DB.schoolName;DB.motto=$('setMotto').value||DB.motto;DB.headName=$('setHead').value||DB.headName;DB.schoolTel=$('setTel').value||'';save();alert('Saved ✅')}
-function saveSubjects(){if(ROLE!=='Admin')return;DB.subjects={nursery:$('subjNursery').value.split(',').map(s=>s.trim()).filter(Boolean),lower:$('subjLower').value.split(',').map(s=>s.trim()).filter(Boolean),upper:$('subjUpper').value.split(',').map(s=>s.trim()).filter(Boolean)};save();alert('Subjects saved ✅')}
-function saveGrading(){if(ROLE!=='Admin')return;DB.grading=$('gradingSel').value;save();alert('Grading saved ✅')}
-function addLearner(){let n=$('lName').value.trim();if(!n)return alert('Enter name');let tel=$('lTel').value.trim();if(!tel)return alert('Enter parent Tel');DB.learners=DB.learners||{};DB.learners['L'+Date.now()]={name:n,cls:$('lClass').value,parent:$('lParent').value,tel:tel};$('lName').value='';save();alert('Learner registered ✅')}
-function delLearner(k){if(confirm('Delete learner and marks?')){delete DB.learners[k];Object.keys(DB.marks||{}).forEach(mk=>{if(DB.marks[mk].learner==k)delete DB.marks[mk]});save()}}
-function addMark(){let li=$('mLearner').value;if(!li)return alert('Register learner first');DB.marks=DB.marks||{};DB.marks['M'+Date.now()]={learner:li,subject:$('mSubject').value,exam:$('mExam').value,mark:+$('mMark').value||0};save()}
-function delMark(k){if(confirm('Delete mark?')){delete DB.marks[k];save()}}
-function addFee(){let li=$('fLearner').value;if(!li)return alert('Select learner');DB.fees=DB.fees||{};DB.fees['F'+Date.now()]={learner:li,amount:+$('fAmount').value||0,total:+$('fTotal').value||0,term:$('fTerm').value,date:new Date().toLocaleDateString()};save();alert('Fee saved ✅')}
-function delFee(k){if(confirm('Delete payment?')){delete DB.fees[k];save()}}
-function markAtt(k,st){DB.attendance=DB.attendance||{};DB.attendance[$('aDate').value+'_'+k]=st;save()}
-function addNews(){if(ROLE=='Parent')return;let t=$('nTitle').value.trim();if(!t)return alert('Enter title');DB.announcements=DB.announcements||{};DB.announcements['N'+Date.now()]={title:t,body:$('nBody').value,date:new Date().toLocaleDateString(),by:ROLE};$('nTitle').value='';$('nBody').value='';save()}
-function delNews(k){if(confirm('Delete?')){delete DB.announcements[k];save()}}
-function addClass(){let v=$('newClass').value.trim();if(v){DB.classes.push(v);save()}}
-function changePw(k){DB.passwords[k]=$('pw-'+k).value;save();alert('Password changed ✅')}
-function callParent(k){location.href='tel:'+(L.find(x=>x._k==k).tel||'')}
-function waParent(k){let l=L.find(x=>x._k==k);window.open('https://wa.me/'+(l.tel||'').replace(/\D/g,'')+'?text='+encodeURIComponent('Hello '+l.parent+', '+DB.schoolName+' (X9) about '+l.name))}
-function smsParent(k){let l=L.find(x=>x._k==k);location.href='sms:'+(l.tel||'')+'?body='+encodeURIComponent('Hello '+l.parent+', '+DB.schoolName+' about '+l.name)}
-function exportWord(fn){let c=$('reportBox').innerHTML;let h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:595.3pt 841.9pt;margin:.7in}body{font-family:Arial}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:6px}th{background:#000;color:#fff}.official{border:2px solid #000;padding:12px;text-align:center}</style></head><body>'+c+'</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+h],{type:'application/msword'}));a.download=fn+'.doc';a.click()}
-function buildClassList(){let c=ROLE=='Class Teacher'?TEACHER_CLASS:$('rClass').value;let list=L.filter(l=>l.cls==c);$('reportBox').innerHTML=officialHeader('OFFICIAL CLASS LIST - '+c)+'<table><tr><th>#</th><th>Name</th><th>Parent</th><th>Tel</th></tr>'+list.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+l.name+'</td><td>'+l.parent+'</td><td>'+l.tel+'</td></tr>').join('')+'</table>'+officialFooter();return c}
-function wordClassList(){exportWord('X9-Class-List-'+buildClassList()+'-A4')}
-function buildMarksheet(){let c=ROLE=='Class Teacher'?TEACHER_CLASS:$('rClass').value;let lv=levelOf(c),subs=subjectsFor(c),list=[...L.filter(l=>l.cls==c)].sort((a,b)=>totalFor(b._k,'END')-totalFor(a._k,'END'));let html=officialHeader('OFFICIAL MARKSHEET - '+c+' (END)');if(lv=='upper'&&DB.grading=='uneb'){let rows=list.map(l=>{let vals=subs.map(s=>{let m=M.find(x=>x.learner==l._k&&x.subject==s&&x.exam=='END');return m?m.mark:''});let grades=vals.map(v=>v!==''?gradeFor(v,lv):'');let agg=grades.reduce((a,g)=>a+(g?aggP(g):9),0);return{l:l,vals:vals,grades:grades,tot:totalFor(l._k,'END'),agg:agg,div:divOf(agg)}}).sort((a,b)=>a.agg-b.agg);html+='<table><tr><th>Pos</th><th>Name</th>'+subs.map(s=>'<th>'+s+'</th><th>Grade</th>').join('')+'<th>Total</th><th>Agg</th><th>Div</th></tr>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+r.l.name+'</td>'+r.vals.map((v,ix)=>'<td>'+v+'</td><td>'+r.grades[ix]+'</td>').join('')+'<td>'+r.tot+'</td><td>'+r.agg+'</td><td>'+r.div+'</td></tr>').join('')+'</table>'}else{html+='<table><tr><th>Pos</th><th>Name</th>'+subs.map(s=>'<th>'+s+'</th>').join('')+'<th>Total</th></tr>'+list.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+l.name+'</td>'+subs.map(s=>{let m=M.find(x=>x.learner==l._k&&x.subject==s&&x.exam=='END');return'<td>'+(m?m.mark:'')+'</td>'}).join('')+'<td>'+totalFor(l._k,'END')+'</td></tr>').join('')+'</table>'}$('reportBox').innerHTML=html+officialFooter();return c}
-function wordMarksheet(){exportWord('X9-Marksheet-'+buildMarksheet()+'-A4')}
-function buildReport(){let l=L.find(x=>x._k==$('rLearner').value);if(!l)return null;let lv=levelOf(l.cls),subs=subjectsFor(l.cls),ms=M.filter(m=>m.learner==l._k),tot=totalFor(l._k,'END'),extra='<p><b>TOTAL END: '+tot+' • POSITION: '+posFor(l._k,l.cls,'END')+'</b></p>';if(lv=='upper'&&DB.grading=='uneb'){let agg=subs.reduce((a,s)=>{let e=ms.find(m=>m.subject==s&&m.exam=='END');return a+(e?aggP(gradeFor(e.mark,lv)):9)},0);extra='<p><b>TOTAL: '+tot+' • AGG: '+agg+' • '+divOf(agg)+' • POSITION: '+posFor(l._k,l.cls,'END')+'</b></p>'}$('reportBox').innerHTML=officialHeader('OFFICIAL REPORT CARD')+'<h3>'+l.name+' ('+l.cls+')</h3><p>Parent: '+l.parent+' • Tel: '+l.tel+'</p><table><tr><th>Subject</th><th>BOT</th><th>MID</th><th>END</th><th>Grade</th></tr>'+subs.map(s=>{let b=ms.find(m=>m.subject==s&&m.exam=='BOT'),md=ms.find(m=>m.subject==s&&m.exam=='MID'),e=ms.find(m=>m.subject==s&&m.exam=='END');return'<tr><td>'+s+'</td><td>'+(b?b.mark:'')+'</td><td>'+(md?md.mark:'')+'</td><td>'+(e?e.mark:'')+'</td><td>'+(e?gradeFor(e.mark,lv):'')+'</td></tr>'}).join('')+'</table>'+extra+officialFooter();return l}
-function wordReport(){let l=buildReport();if(l)exportWord('X9-Report-'+l.name+'-A4')}
-function buildID(){let l=L.find(x=>x._k==$('rLearner').value);if(!l)return null;$('reportBox').innerHTML=officialHeader('OFFICIAL SCHOOL ID')+'<div style="border:2px solid #000;padding:16px;text-align:center"><h3>'+l.name+'</h3><p>Class: '+l.cls+' • Parent: '+l.parent+' • Tel: '+l.tel+'</p></div>'+officialFooter();return l}
-function wordID(){let l=buildID();if(l)exportWord('X9-ID-'+l.name+'-A4')}
-function render(){try{toArr();fill();$('schoolTop').innerText=(DB.schoolName||'Your School')+' • Powered by X9';$('dashSchool').innerText=DB.schoolName;$('dashMotto').innerText=DB.motto;$('dashLogo').innerHTML=logoHTML();$('logoPreview').innerHTML=logoHTML();let vis=visibleLearners();let q=($('sLearner').value||'').toLowerCase();let fL=vis.filter(l=>(l.name+' '+l.cls+' '+l.parent).toLowerCase().includes(q));$('learnerList').innerHTML='<table><tr><th>Name</th><th>Class</th><th>Parent/Tel</th><th>Contact</th><th>Action</th></tr>'+fL.map(l=>'<tr><td>'+l.name+'</td><td>'+l.cls+'</td><td>'+l.parent+'<br>'+l.tel+'</td><td><button class="green" onclick="callParent(\''+l._k+'\')">📞</button><button class="green" onclick="waParent(\''+l._k+'\')">WhatsApp</button><button class="blue" onclick="smsParent(\''+l._k+'\')">SMS</button></td><td><button class="red" onclick="delLearner(\''+l._k+'\')">Delete</button></td></tr>').join('')+'</table>';let fM=M.filter(m=>vis.some(l=>l._k==m.learner));$('markList').innerHTML='<table><tr><th>Learner</th><th>Subject</th><th>Exam</th><th>Mark</th><th></th></tr>'+fM.map(m=>{let l=L.find(x=>x._k==m.learner);return'<tr><td>'+(l?l.name+' ('+l.cls+')':'')+'</td><td>'+m.subject+'</td><td>'+m.exam+'</td><td>'+m.mark+'</td><td><button class="red" onclick="delMark(\''+m._k+'\')">Delete</button></td></tr>'}).join('')+'</table>';let fF=F.filter(f=>vis.some(l=>l._k==f.learner));$('feeList').innerHTML='<table><tr><th>Learner</th><th>Term</th><th>Paid</th><th>Total</th><th>Balance</th><th>Date</th><th></th></tr>'+fF.map(f=>{let l=L.find(x=>x._k==f.learner);return'<tr><td>'+(l?l.name:'')+'</td><td>'+f.term+'</td><td>'+f.amount+'</td><td>'+f.total+'</td><td>'+((f.total||0)-(f.amount||0))+'</td><td>'+f.date+'</td><td><button class="red" onclick="delFee(\''+f._k+'\')">Delete</button></td></tr>'}).join('')+'</table>';let d=$('aDate').value;$('attList').innerHTML='<table><tr><th>Name</th><th>Class</th><th>Status</th><th>Mark</th></tr>'+vis.map(l=>{let st=(DB.attendance||{})[d+'_'+l._k]||'-';return'<tr><td>'+l.name+'</td><td>'+l.cls+'</td><td><b>'+st+'</b></td><td><button class="green" onclick="markAtt(\''+l._k+'\',\'Present\')">Present</button><button class="red" onclick="markAtt(\''+l._k+'\',\'Absent\')">Absent</button></td></tr>'}).join('')+'</table>';let newsHTML=Object.entries(DB.announcements||{}).reverse().map(([k,n])=>'<div class="card"><b>'+n.title+'</b><p>'+(n.body||'')+'</p><small>'+n.date+' • '+n.by+'</small>'+(ROLE!='Parent'?' <button class="red" onclick="delNews(\''+k+'\')">Delete</button>':'')+'</div>').join('')||'<p>No announcements</p>';$('newsList').innerHTML=newsHTML;$('dashNews').innerHTML=newsHTML;$('newsForm').style.display=ROLE=='Parent'?'none':'block';$('parentBox').innerHTML=vis.map(l=>'<div class="card"><h3>'+l.name+' ('+l.cls+')</h3><p>END Total: <b>'+totalFor(l._k,'END')+'</b> • Position: <b>'+posFor(l._k,l.cls,'END')+'</b></p><p>Fees Paid: <b>UGX '+F.filter(f=>f.learner==l._k).reduce((a,b)=>a+(+b.amount||0),0)+'</b></p><p>Attendance Today: <b>'+((DB.attendance||{})[d+'_'+l._k]||'-')+'</b></p></div>').join('');$('passBox').innerHTML=Object.keys(DB.passwords||{}).map(k=>'<div class="flex"><span style="width:140px">'+k+'</span><input id="pw-'+k+'" value="'+DB.passwords[k]+'"><button onclick="changePw(\''+k+'\')">Change</button></div>').join('');$('classList2').innerHTML=(DB.classes||[]).map(s=>'<span class="badge">'+s+'</span>').join(' ');$('cLearners').innerText=vis.length;$('cMarks').innerText=fM.length;$('cFees').innerText='UGX '+fF.reduce((a,b)=>a+(+b.amount||0),0);$('cAtt').innerText=vis.filter(l=>(DB.attendance||{})[d+'_'+l._k]=='Present').length;$('dashInfo').innerHTML='<p><b>Grading:</b> '+DB.grading+'</p>';$('teacherClassShow').innerText=ROLE=='Class Teacher'?'• Class '+TEACHER_CLASS:''}catch(e){console.log(e)}}
-toArr();render();
+const firebaseConfig = PASTE_YOUR_OLD_FIREBASE_CONFIG_HERE;
+firebase.initializeApp(firebaseConfig);
+const ref=firebase.database().ref("x9_v2");
+let DB={},ME="";
+const CLASSES=["Baby","Middle","Top","P.1","P.2","P.3","P.4","P.5","P.6","P.7"];
+const SUB={Nursery:["LA1","LA2","LA3","LA4","LA5"],
+Lower:["Literacy 1","Literacy 2","Numeracy","English","Religious Education"],
+Upper:["English","Mathematics","Science","Social Studies","Religious Education"]};
+cls.innerHTML=CLASSES.map(c=>`<option>${c}</option>`).join("");
+ref.on("value",s=>{DB=s.val()||{};DB.students=DB.students||[];DB.marks=DB.marks||{};
+DB.passwords=DB.passwords||{Admin:"admin123",Teacher:"teacher123"};
+DB.settings=DB.settings||{passNursery:50,passLower:50,passUpper:50};
+if(ME)render();});
+
+function level(c){return["Baby","Middle","Top"].includes(c)?"Nursery":["P.1","P.2","P.3"].includes(c)?"Lower":"Upper"}
+function save(){ref.set(DB)}
+function login(){let r=role.value,p=pass.value;
+if(r=="Admin"&&p==DB.passwords.Admin)ME="Admin";
+else if(r=="Class Teacher"&&p==DB.passwords.Teacher)ME="Teacher";
+else if(r=="Parent"&&DB.students.some(s=>s.phone==p))ME="Parent:"+p;
+else return msg.textContent="Wrong password / phone";
+loginBox();render();}
+function loginBox(){document.getElementById("login").classList.add("hidden");app.classList.remove("hidden")}
+function key(id){return `${year.value}_T${term.value}_${exam.value}_${id}`}
+function avg(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].map(x=>+m[x]).filter(x=>!isNaN(x)&&x>0);
+return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
+function pos(s){let a=DB.students.filter(x=>x.cls==s.cls).sort((x,y)=>avg(y)-avg(x));return a.findIndex(x=>x.id==s.id)+1}
+
+function render(){
+dash.innerHTML="<h3>Dashboard</h3>"+CLASSES.map(c=>{let n=DB.students.filter(s=>s.cls==c).length;
+return `<div class="bar" style="width:${Math.max(12,n*18)}px">${c}: ${n}</div>`}).join("");
+adminBox.innerHTML=ME!="Admin"?"":`<h3>Admin</h3>
+<input id="newName" placeholder="Learner name"><input id="newPhone" placeholder="Parent phone">
+<button onclick="addLearner()">Add Learner to selected class</button>
+<button class="gold" onclick="addTest()">Add Test Learners</button>
+<button class="red" onclick="delTest()">Delete Test Learners</button><br>
+Pass Nursery <input id="pN" type="number" value="${DB.settings.passNursery}" style="width:60px">
+Lower <input id="pL" type="number" value="${DB.settings.passLower}" style="width:60px">
+Upper <input id="pU" type="number" value="${DB.settings.passUpper}" style="width:60px">
+<button onclick="savePass()">Save Pass Marks</button>
+<button class="gold" onclick="promote()">Run Term 3 Promotion</button>`;
+
+let list=DB.students.filter(s=>s.cls==cls.value);
+if(ME.startsWith("Parent:"))list=DB.students.filter(s=>s.phone==ME.slice(7));
+let subs=SUB[level(cls.value)];
+grid.innerHTML=`<table><tr><th>#</th><th>Name</th>${subs.map(s=>`<th>${s}</th>`).join("")}<th>Avg</th><th>Pos</th></tr>`+
+list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${subs.map(sub=>{
+let v=(DB.marks[key(s.id)]||{})[sub]||"";
+return `<td><input data-r="${i}" data-c="${sub}" value="${v}" ${ME.startsWith("Parent")?"disabled":""}
+onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`}).join("")}
+<td><b>${avg(s)}</b></td><td>${pos(s)}</td></tr>`).join("")+"</table>";
+
+learners.innerHTML=list.map(s=>`<p><b>${s.name}</b> ${s.cls} | Parent: ${s.phone||""} | Avg ${avg(s)}
+<button onclick="reportCard('${s.id}')">Report PDF</button>
+${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p>`).join("")||"No learners";
+}
+function enterDown(e,r,c){if(e.key=="Enter"){e.preventDefault();
+let n=document.querySelector(`input[data-r="${r+1}"][data-c="${c}"]`);if(n)n.focus();}}
+function setMark(id,sub,v){DB.marks[key(id)]=DB.marks[key(id)]||{};DB.marks[key(id)][sub]=+v||"";save()}
+function addLearner(){DB.students.push({id:Date.now()+"",name:newName.value,cls:cls.value,phone:newPhone.value});save()}
+function delLearner(id){if(confirm("Delete learner?")){DB.students=DB.students.filter(s=>s.id!=id);save()}}
+function addTest(){let n=1;CLASSES.forEach(c=>{["Amina","Brian","Fatuma"].forEach(name=>{
+DB.students.push({id:"test"+Date.now()+n,name:name+" Test "+c,cls:c,test:true,
+phone:"07000000"+String(n).padStart(2,"0")});n++})});save();alert("30 test learners added")}
+function delTest(){if(confirm("Delete all test learners?")){DB.students=DB.students.filter(s=>!s.test);save()}}
+function savePass(){DB.settings={passNursery:+pN.value,passLower:+pL.value,passUpper:+pU.value};save();alert("Saved")}
+function promote(){if(term.value!="3")return alert("Promotion is Term 3 only");
+exam.value="EOT";if(!confirm("Promote learners above pass mark?"))return;
+DB.students.forEach(s=>{let pass=DB.settings["pass"+level(s.cls)];
+if(avg(s)>=pass){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated";s.promoted="PROMOTED"}
+else s.promoted="REPEAT"});save();alert("Promotion done")}
+function downloadExcel(){let subs=SUB[level(cls.value)];
+let rows=[["ELEGU ISLAMIC - "+cls.value+" Term "+term.value+" "+exam.value],
+["#","Name",...subs,"Average","Position"]];
+DB.students.filter(s=>s.cls==cls.value).forEach((s,i)=>{let m=DB.marks[key(s.id)]||{};
+rows.push([i+1,s.name,...subs.map(x=>m[x]||""),avg(s),pos(s)])});
+let ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws,"Marksheet");
+XLSX.writeFile(wb,`Marksheet_${cls.value}_Term${term.value}_${exam.value}.xlsx`)}
+function reportCard(id){let s=DB.students.find(x=>x.id==id),subs=SUB[level(s.cls)],m=DB.marks[key(id)]||{};
+report.classList.remove("hidden");
+report.innerHTML=`<div style="text-align:center"><h1>ELEGU ISLAMIC</h1><p>Faith and diligence</p>
+<h2>REPORT CARD - Term ${term.value} ${exam.value} ${year.value}</h2></div>
+<p><b>Name:</b> ${s.name} &nbsp; <b>Class:</b> ${s.cls} &nbsp; <b>Position:</b> ${pos(s)}</p>
+<table><tr><th>Subject</th><th>Mark</th></tr>
+${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td></tr>`).join("")}</table>
+<p><b>Average:</b> ${avg(s)}%</p>
+${term.value=="3"?`<p><b>${s.promoted||""}</b></p>`:""}
+<br><p>Class Teacher Sign: __________ &nbsp; Headteacher Sign: __________</p>
+<button onclick="window.print()">🖨 Print / Save PDF</button>`;
+report.scrollIntoView()}
 </script></body></html>
