@@ -17,9 +17,10 @@ td input{width:60px;padding:7px;margin:0}.hidden{display:none}
 .tile.goldTile{background:linear-gradient(135deg,#e6a800,#f5c542);color:#111}
 .tile.blueTile{background:linear-gradient(135deg,#1455a3,#2b83e6)}
 .result{padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0;cursor:pointer;background:#f7fff8}
-.idcard{border:4px double #0b5c2e;border-radius:14px;padding:14px;width:300px;display:inline-block;margin:8px;text-align:center;background:#fff}
+.idcard{border:4px double #0b5c2e;border-radius:14px;padding:14px;width:300px;display:inline-block;margin:8px;text-align:center;background:#fff;vertical-align:top}
 .reportPage{border:6px double #0b5c2e;outline:2px solid #e6a800;outline-offset:-14px;padding:26px;background:#fff}
 .logo{width:90px;height:90px;object-fit:contain;border-radius:50%}
+.photo{width:110px;height:110px;object-fit:cover;border-radius:12px;border:2px solid #0b5c2e}
 @media print{button,header,.noprint{display:none}body{background:#fff}}
 </style></head><body>
 <header><span id="headLogo"></span> <b>ELEGU ISLAMIC NURSERY AND PRIMARY SCHOOL</b><br>
@@ -29,8 +30,7 @@ td input{width:60px;padding:7px;margin:0}.hidden{display:none}
 <select id="role"><option>Admin</option><option>Bursar</option><option>DOS</option><option>Class Teacher</option><option>Parent</option></select>
 <select id="teacherClass" class="hidden"></select>
 <input id="pass" type="text" placeholder="Password / Parent telephone" autocapitalize="none">
-<button onclick="login()">LOGIN</button><p id="msg"></p>
-<p><small>Parent: use telephone given during registration.</small></p></div>
+<button onclick="login()">LOGIN</button><p id="msg"></p></div>
 <div id="app" class="hidden">
 <div class="card noprint"><button class="blue" onclick="goBack()">⬅ Back</button>
 <input id="searchBox" placeholder="🔍 Search learner" style="width:50%" oninput="doSearch()">
@@ -53,8 +53,8 @@ const UNIFORM={Nursery:45000,Lower:50000,Upper:55000};
 const firebaseConfig={apiKey:"AIzaSyDNBYvWyFwqfFgg2rZBxuulVgoyQH57DGM",authDomain:"elegu-school-app.firebaseapp.com",projectId:"elegu-school-app",storageBucket:"elegu-school-app.firebasestorage.app",messagingSenderId:"312964670978",appId:"1:312964670978:web:0916baad0c98406d65e91b",databaseURL:"https://elegu-school-app-default-rtdb.firebaseio.com"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database(),ref=db.ref("x9_v2");
 db.ref(".info/connected").on("value",s=>conn.textContent=s.val()?"🟢 CONNECTED":"🔴 OFFLINE");
-let DB={students:[],staff:[],marks:{},fees:{},attendance:{},announcements:{},payments:{},expenses:{},resources:{},settings:{passNursery:50,passLower:50,passUpper:50,logo:"",testDeleted:false}},
-ME="",MYCLASS="",LOADED=false,SECTION="",FOCUS="",HISTORY=[];
+let DB={students:[],staff:[],marks:{},fees:{},attendance:{},announcements:{},payments:{},expenses:{},resources:{},settings:{passNursery:50,passLower:50,passUpper:50,logo:"",testDeleted:true}},
+ME="",MYCLASS="",LOADED=false,SECTION="",FOCUS="",HISTORY=[],CURDOC="",CURTITLE="Document";
 const CLASSES=["Baby","Middle","Top","P.1","P.2","P.3","P.4","P.5","P.6","P.7"],ICONS=["👶","🧒","🎒","📚","✏️","📖","🧮","🔬","🌍","🎓"];
 const SUB={Nursery:["LA1","LA2","LA3","LA4","LA5"],Lower:["Literacy 1","Literacy 2","Numeracy","English","Religious Education"],Upper:["English","Mathematics","Science","Social Studies","Religious Education"]};
 teacherClass.innerHTML=CLASSES.map(c=>`<option value="${c}">${c}</option>`).join("");cls.value="P.1";
@@ -65,45 +65,54 @@ DB.staff=Array.isArray(v.staff)?v.staff:Object.values(v.staff||{});
 DB.students.forEach(x=>{x.cls=x.cls||"P.1";x.phone=(x.phone||"").trim();x.category=x.category||"Day without Meal";x.learnerType=x.learnerType||"New"});
 DB.marks=v.marks||{};DB.fees=v.fees||{};DB.attendance=v.attendance||{};DB.announcements=v.announcements||{};
 DB.payments=v.payments||{};DB.expenses=v.expenses||{};DB.resources=v.resources||{};
-DB.settings={...DB.settings,...(v.settings||{})};LOADED=true;msg.textContent="✅ Ready";drawHeads();
-if(!DB.settings.testDeleted&&DB.students.some(x=>x.test)){DB.students=DB.students.filter(x=>!x.test);DB.settings.testDeleted=true;save();return}
-if(ME)render()});
+DB.settings={...DB.settings,...(v.settings||{})};LOADED=true;msg.textContent="✅ Ready";drawHeads();if(ME)render()});
 function logoHtml(){return DB.settings.logo?`<img class="logo" src="${DB.settings.logo}">`:`<div style="font-size:60px">🕌</div>`}
 function schoolHead(){return `<div style="text-align:center">${logoHtml()}<h1 style="color:#0b5c2e;margin:2px">${SCHOOL.name}</h1><p style="margin:2px"><b><i>"${SCHOOL.motto}"</i></b><br>${SCHOOL.address}<br>${SCHOOL.box} | ${SCHOOL.phone}</p><hr style="border:2px solid #e6a800"></div>`}
 function drawHeads(){loginHead.innerHTML=schoolHead();headLogo.innerHTML=DB.settings.logo?`<img src="${DB.settings.logo}" style="width:40px;height:40px;object-fit:contain;vertical-align:middle">`:"🕌"}
 drawHeads();
+function docButtons(){return `<div class="noprint"><button class="blue" onclick="downloadDoc()">⬇ Download Word</button>
+<button class="gold" onclick="printPreview()">👁 Print Preview</button></div>`}
+function cleanDoc(h){return h.replace(/<button[\s\S]*?<\/button>/g,"").replace(/<input[^>]*>/g,"").replace(/<select[\s\S]*?<\/select>/g,"")}
+function downloadDoc(){let body=CURDOC.includes(SCHOOL.name)?CURDOC:schoolHead()+CURDOC;
+let blob=new Blob([`<html><head><meta charset="utf-8"><style>table{border-collapse:collapse}td,th{border:1px solid #999;padding:6px}</style></head><body>${cleanDoc(body)}</body></html>`],{type:"application/msword"});
+let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=CURTITLE.replace(/\s+/g,"_")+".doc";a.click()}
+function printPreview(){let body=CURDOC.includes(SCHOOL.name)?CURDOC:schoolHead()+CURDOC;
+report.classList.remove("hidden");report.innerHTML=`<h3 class="noprint">👁 Print Preview - ${CURTITLE}</h3>`+cleanDoc(body)+
+`<button onclick="window.print()">🖨 Print</button> <button class="blue" onclick="downloadDoc()">⬇ Download Word</button>`;report.scrollIntoView()}
 function level(c){return["Baby","Middle","Top"].includes(c)?"Nursery":["P.1","P.2","P.3"].includes(c)?"Lower":"Upper"}
 function isParent(){return ME.startsWith("Parent:")}function isTeacher(){return ME=="Teacher"}function isBursar(){return ME=="Bursar"}
-function canFees(){return ME=="Admin"||isBursar()}function canMarks(){return["Admin","DOS","Teacher"].includes(ME)}
-function isStaff(){return["Admin","DOS","Teacher"].includes(ME)}
+function canFees(){return ME=="Admin"||isBursar()}function canMarks(){return["Admin","DOS","Teacher"].includes(ME)}function isStaff(){return canMarks()}
 function save(){localStorage.setItem("x9_v2_backup",JSON.stringify(DB));ref.set(DB)}
 function money(n){return "UGX "+(+n||0).toLocaleString()}
 function feeTotal(s){let t=FEES[level(s.cls)][s.category||"Day without Meal"];if(s.learnerType=="Continuing")t-=UNIFORM[level(s.cls)];return t}
 function feeOf(s){let f=DB.fees[s.id]||{},t=feeTotal(s),p=Math.min(f.paid||0,t);return{total:t,paid:p,balance:t-p}}
 function clean(p){return p.trim().toLowerCase().replace(/[\s.]/g,"")}
-function intlPhone(p){p=p.replace(/\D/g,"");if(p.startsWith("0"))p="256"+p.slice(1);return p}
-function defaulterMsg(s){return encodeURIComponent(`Dear Parent, ${SCHOOL.name} reminds you that ${s.name} (${s.cls}, ${s.category}) has fees balance of ${money(feeOf(s).balance)}. Please pay soon. Tel 0776809775`)}
-function contactBtns(s){return `<a href="tel:${s.phone}"><button class="blue">📞 Call</button></a>
-<a href="sms:${s.phone}?body=${defaulterMsg(s)}"><button class="gold">💬 SMS</button></a>
-<a target="_blank" href="https://wa.me/${intlPhone(s.phone)}?text=${defaulterMsg(s)}"><button class="wa">🟢 WhatsApp</button></a>`}
+function intlPhone(p){p=p.replace(/\D/g,"");return p.startsWith("0")?"256"+p.slice(1):p}
+function defMsg(s){return encodeURIComponent(`Dear Parent, ${SCHOOL.name} reminds you ${s.name} (${s.cls}) balance is ${money(feeOf(s).balance)}. Please pay. Tel 0776809775`)}
+function contactBtns(s){return `<a href="tel:${s.phone}"><button class="blue">📞 Call</button></a><a href="sms:${s.phone}?body=${defMsg(s)}"><button class="gold">💬 SMS</button></a><a target="_blank" href="https://wa.me/${intlPhone(s.phone)}?text=${defMsg(s)}"><button class="wa">WhatsApp</button></a>`}
+function photoHtml(p){return p?`<img class="photo" src="${p}">`:`<div style="font-size:70px">👤</div>`}
+function compressPhoto(file,cb){if(!file)return cb("");let img=new Image(),r=new FileReader();
+r.onload=()=>{img.onload=()=>{let cv=document.createElement("canvas"),sc=Math.min(1,300/img.width);
+cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);cb(cv.toDataURL("image/jpeg",0.7))};img.src=r.result};r.readAsDataURL(file)}
+function changePhoto(id,input,type){compressPhoto(input.files[0],data=>{
+let arr=type=="staff"?DB.staff:DB.students,person=arr.find(x=>x.id==id);if(person){person.photo=data;save()}})}
 function login(){let r=role.value,p=pass.value.trim(),cp=clean(p);
-if(r=="Admin"&&cp=="admin123")ME="Admin";else if(r=="Bursar"&&cp=="bursar123")ME="Bursar";
-else if(r=="DOS"&&cp=="dos123")ME="DOS";
+if(r=="Admin"&&cp=="admin123")ME="Admin";else if(r=="Bursar"&&cp=="bursar123")ME="Bursar";else if(r=="DOS"&&cp=="dos123")ME="DOS";
 else if(r=="Class Teacher"&&cp==clean(TEACHER_PASS[teacherClass.value])){ME="Teacher";MYCLASS=teacherClass.value;cls.value=MYCLASS}
 else if(r=="Parent"&&DB.students.some(s=>s.phone==p)){ME="Parent:"+p;let s=DB.students.find(x=>x.phone==p);MYCLASS=s.cls;cls.value=s.cls;FOCUS=s.id}
-else return msg.textContent=LOADED?"Wrong password / telephone not registered":"Wait loading...";
+else return msg.textContent=LOADED?"Wrong password / telephone":"Wait loading...";
 document.getElementById("login").classList.add("hidden");app.classList.remove("hidden");
 if(isTeacher()||isParent())openClass(MYCLASS);else if(isBursar()){render();openSection("bursarDash")}else render()}
 function pushHist(){HISTORY.push({cls:cls.value,SECTION,FOCUS})}
 function goBack(){let h=HISTORY.pop();if(!h){SECTION="";render();return}cls.value=h.cls;SECTION=h.SECTION;FOCUS=h.FOCUS;render()}
-function backHome(){pushHist();SECTION="";FOCUS=isParent()?FOCUS:"";render()}
+function backHome(){pushHist();SECTION="";render()}
 function openClass(c){if((isTeacher()||isParent())&&c!=MYCLASS)return;pushHist();cls.value=c;SECTION="";render()}
 function openSection(s){pushHist();SECTION=s;render();detail.scrollIntoView()}
-function openLearner(id){let s=DB.students.find(x=>x.id==id);if(isTeacher()&&s.cls!=MYCLASS)return;pushHist();cls.value=s.cls;FOCUS=id;SECTION=isBursar()?"fees":"list";searchResults.innerHTML="";render()}
+function openLearner(id){let s=DB.students.find(x=>x.id==id);pushHist();cls.value=s.cls;FOCUS=id;SECTION=isBursar()?"fees":"list";searchResults.innerHTML="";render()}
 function pool(){if(isParent())return DB.students.filter(s=>s.phone==ME.slice(7));if(isTeacher())return DB.students.filter(s=>s.cls==MYCLASS);return DB.students}
 function doSearch(){let q=searchBox.value.trim().toLowerCase();if(!q)return searchResults.innerHTML="";
-searchResults.innerHTML=pool().filter(s=>(s.name+" "+s.phone+" "+(s.adm||"")+" "+s.cls).toLowerCase().includes(q))
-.map(s=>`<div class="result" onclick="openLearner('${s.id}')"><b>${s.name}</b> ${s.cls} ${canFees()||isParent()?"Bal "+money(feeOf(s).balance):s.adm||""}</div>`).join("")||"Not found"}
+searchResults.innerHTML=pool().filter(s=>(s.name+" "+s.phone+" "+s.cls).toLowerCase().includes(q))
+.map(s=>`<div class="result" onclick="openLearner('${s.id}')"><b>${s.name}</b> ${s.cls}</div>`).join("")||"Not found"}
 function key(id){return `${year.value}_T${term.value}_${exam.value}_${id}`}
 function total(s){let m=DB.marks[key(s.id)]||{};return SUB[level(s.cls)].reduce((a,x)=>a+(+m[x]||0),0)}
 function avg(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].map(x=>+m[x]).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
@@ -113,19 +122,19 @@ function aggregate(s){if(!["P.4","P.5","P.6","P.7"].includes(s.cls))return"-";le
 function division(s){let a=aggregate(s);return a=="-"?a:a<=12?"I":a<=23?"II":a<=29?"III":a<=34?"IV":"U"}
 function remark(m){return m>=80?"Excellent":m>=70?"Very Good":m>=60?"Good":m>=50?"Fair":m>=40?"Try Harder":"Needs Improvement"}
 function tComment(s){let a=avg(s);return a>=80?`${s.name} performed excellently.`:a>=70?`${s.name} performed very well.`:a>=60?`${s.name} performed well.`:a>=50?`${s.name} performed fairly.`:a>=40?`${s.name} needs to work harder.`:`${s.name} is below expectation.`}
-function hComment(s){let a=avg(s);return a>=80?"Excellent.":a>=70?"Very good.":a>=60?"Good.":a>=50?"Fair.":a>=40?"Below average.":"Poor. Parents meet teacher."}
+function hComment(s){let a=avg(s);return a>=80?"Excellent.":a>=70?"Very good.":a>=60?"Good.":a>=50?"Fair.":a>=40?"Below average.":"Poor."}
 function tile(icon,title,sec,cl=""){return `<div class="tile ${cl}" onclick="openSection('${sec}')"><span>${icon}</span><b>${title}</b></div>`}
-function feesTable(list,contacts=false){return `<table><tr><th>#</th><th>Name</th><th>Class</th><th>Type/Category</th><th>Total</th><th>Paid</th><th>Balance</th>${contacts?"<th>Contact Parent</th>":""}</tr>`+
-list.map((s,i)=>{let f=feeOf(s);return `<tr><td>${i+1}</td><td><b>${s.name}</b><br>${s.adm||""}</td><td>${s.cls}</td><td>${s.learnerType}<br>${s.category}</td><td>${money(f.total)}</td><td>${money(f.paid)}</td><td><b>${money(f.balance)}</b></td>${contacts?`<td>${contactBtns(s)}</td>`:""}</tr>`}).join("")+"</table>"}
+function feesTable(list,contacts=false){return `<table><tr><th>#</th><th>Name</th><th>Class</th><th>Type/Category</th><th>Total</th><th>Paid</th><th>Balance</th>${contacts?"<th>Contact</th>":""}</tr>`+
+list.map((s,i)=>{let f=feeOf(s);return `<tr><td>${i+1}</td><td><b>${s.name}</b></td><td>${s.cls}</td><td>${s.learnerType}<br>${s.category}</td><td>${money(f.total)}</td><td>${money(f.paid)}</td><td><b>${money(f.balance)}</b></td>${contacts?`<td>${contactBtns(s)}</td>`:""}</tr>`}).join("")+"</table>"}
 function sumFees(list){return{expected:list.reduce((a,s)=>a+feeOf(s).total,0),collected:list.reduce((a,s)=>a+feeOf(s).paid,0),balance:list.reduce((a,s)=>a+feeOf(s).balance,0),defaulters:list.filter(s=>feeOf(s).balance>0).length}}
 function paymentsList(){return Object.entries(DB.payments).sort((a,b)=>b[0]-a[0])}
 function render(){
-who.textContent=isBursar()?"Bursar: fees only":isParent()?"Parent: own child + own fees":isTeacher()?`Teacher: only ${MYCLASS}, no fees`:ME;
+who.textContent=isBursar()?"Bursar: fees only":isParent()?"Parent: own child":isTeacher()?`Teacher: only ${MYCLASS}`:ME;
 let classes=isParent()||isTeacher()?[MYCLASS]:CLASSES;
 dash.innerHTML=`<h3>Tap a Tile</h3><div class="tiles">`+
 (canFees()?tile("💰","Fees Dashboard","bursarDash","goldTile")+tile("🧾","Payments","payments","blueTile")+tile("📆","Daily Collections","daily")+tile("🏫","Class Summary","classSummary","blueTile")+tile("🍽️","Category Summary","categorySummary")+tile("💸","Expenses","expenses","goldTile")+tile("⚠️","All Defaulters","allDefaulters","goldTile")+tile("🧾","Fees Structure","structure"):"")+
 classes.map(c=>`<div class="tile" onclick="openClass('${c}')"><span>${ICONS[CLASSES.indexOf(c)]}</span><b>${c}</b>${DB.students.filter(s=>s.cls==c).length} learners</div>`).join("")+
-(ME=="Admin"||ME=="DOS"?tile("👨‍🏫","Staff","staff","blueTile")+tile("📅","Duty Roster","duty")+tile("📚","Subjects Handled","staffSubjects","blueTile"):"")+
+(ME=="Admin"||ME=="DOS"?tile("👨‍🏫","Staff","staff","blueTile")+tile("🪪","Staff ID Cards","staffId")+tile("📅","Duty Roster","duty")+tile("📚","Subjects Handled","staffSubjects","blueTile"):"")+
 (ME=="Admin"?tile("💵","Payroll","payroll","goldTile")+tile("⚙️","Admin / Logo","admin","blueTile"):"")+
 tile("📢","Announcements","ann","goldTile")+"</div>";
 let c=cls.value,list=FOCUS&&["list","fees"].includes(SECTION)?DB.students.filter(s=>s.id==FOCUS):isParent()?pool():DB.students.filter(s=>s.cls==c);
@@ -133,116 +142,104 @@ classHome.classList.remove("hidden");
 classHome.innerHTML=isBursar()?
 `<h3>${c} Fees Tiles</h3><div class="tiles">${tile("👥","Fees List","feesList")}${tile("💰","Record Fees","fees","goldTile")}${tile("⚠️","Defaulters","defaulters","goldTile")}${tile("🧾","Fees Structure","structure","blueTile")}</div>`:
 `<h3>${c} Tiles</h3><div class="tiles">`+(canMarks()?tile("➕","Register Learner","register","goldTile"):"")+tile("👥","Class List","list")+
-(canMarks()||isParent()?tile("✏️","Marks","marks")+tile("📝","Marksheet","marksheet","blueTile")+tile("📄","Report Cards","reports","goldTile")+tile("✅","Attendance","att")+tile("📚","Subjects","subjects","blueTile")+tile("🆔","ID Cards","id"):"")+
+(canMarks()||isParent()?tile("✏️","Marks","marks")+tile("📝","Marksheet","marksheet","blueTile")+tile("📄","Report Cards","reports","goldTile")+tile("✅","Attendance","att")+tile("📚","Subjects","subjects","blueTile")+tile("🪪","ID Cards","id"):"")+
 (isStaff()?tile("📂","Resources","resources","blueTile"):"")+
 (canFees()||isParent()?tile("💰",isParent()?"My Child Fees":"Fees","fees","goldTile"):"")+
 (canFees()?tile("⚠️","Defaulters","defaulters","goldTile"):"")+tile("📢","Announcements","ann")+"</div>";
 detail.classList.toggle("hidden",!SECTION);if(!SECTION)return;
 let subs=SUB[level(c)],upper=["P.4","P.5","P.6","P.7"].includes(c),html="",all=sumFees(DB.students),
 expTotal=Object.values(DB.expenses).reduce((a,e)=>a+(+e.amount||0),0);
-if(isBursar()&&!["bursarDash","payments","daily","classSummary","categorySummary","expenses","allDefaulters","structure","feesList","fees","defaulters","ann","receipt"].includes(SECTION))SECTION="bursarDash";
-if(SECTION=="resources"&&isStaff()){let res=Object.entries(DB.resources).filter(([,r])=>r.cls==c).sort((a,b)=>b[0]-a[0]);
-html=schoolHead()+`<h3>📂 ${c} Resources / Past Papers</h3>
-<input id="resTitle" placeholder="Title e.g. P.7 Maths BOT Past Paper"><input id="resSubject" placeholder="Subject">
-<input type="file" id="resFile"><button onclick="uploadResource()">Upload</button>
-<p><small>Staff only. File must be under 700KB.</small></p>`+
-(res.map(([id,r])=>`<p><b>${r.title}</b> | ${r.subject} | ${r.fileName} | ${r.date}<br>
-<a href="${r.data}" download="${r.fileName}"><button class="blue">⬇ Download</button></a>
-${ME=="Admin"||isTeacher()?`<button class="red" onclick="delResource('${id}')">Delete</button>`:""}</p><hr>`).join("")||"No resources yet for "+c)}
-else if(SECTION=="bursarDash"&&canFees())html=schoolHead()+`<h3>💰 Fees Dashboard</h3><div class="tiles">
-<div class="tile"><span>🎯</span><b>${money(all.expected)}</b>Expected</div><div class="tile goldTile"><span>✅</span><b>${money(all.collected)}</b>Collected</div>
-<div class="tile blueTile"><span>⚠️</span><b>${money(all.balance)}</b>Balance</div><div class="tile"><span>👥</span><b>${all.defaulters}</b>Defaulters</div>
-<div class="tile goldTile"><span>💸</span><b>${money(expTotal)}</b>Expenses</div><div class="tile blueTile"><span>🏦</span><b>${money(all.collected-expTotal)}</b>Remaining</div></div>`;
-else if(SECTION=="payments"&&canFees())html=schoolHead()+`<h3>🧾 Payments History</h3>`+paymentsList().map(([id,p])=>{let s=DB.students.find(x=>x.id==p.studentId)||{name:"Deleted",cls:""};
-return `<p><b>${s.name}</b> ${s.cls} - ${money(p.amount)}<br>${p.method} Txn ${p.txn||"-"} | ${p.date}
-<button class="blue" onclick="receipt('${id}')">Receipt</button><button class="red" onclick="reversePay('${id}')">Reverse</button></p><hr>`}).join("");
-else if(SECTION=="daily"&&canFees()){let today=new Date().toLocaleDateString(),td=paymentsList().filter(([,p])=>p.date==today),wk=paymentsList().filter(([id])=>+id>Date.now()-7*864e5);
-html=schoolHead()+`<h3>📆 Daily Collections</h3><p>Today: <b>${money(td.reduce((a,[,p])=>a+p.amount,0))}</b></p><p>Last 7 days: <b>${money(wk.reduce((a,[,p])=>a+p.amount,0))}</b></p>`}
-else if(SECTION=="classSummary"&&canFees())html=schoolHead()+`<h3>🏫 Class Summary</h3><table><tr><th>Class</th><th>Learners</th><th>Expected</th><th>Collected</th><th>Balance</th></tr>`+
-CLASSES.map(x=>{let l=DB.students.filter(s=>s.cls==x),t=sumFees(l);return `<tr><td>${x}</td><td>${l.length}</td><td>${money(t.expected)}</td><td>${money(t.collected)}</td><td>${money(t.balance)}</td></tr>`}).join("")+"</table>";
-else if(SECTION=="categorySummary"&&canFees())html=schoolHead()+`<h3>🍽️ Category Summary</h3>`+["Day without Meal","Day with Meal","Boarding"].map(cat=>{let l=DB.students.filter(s=>s.category==cat),t=sumFees(l);return `<p><b>${cat}</b> ${l.length} learners Expected ${money(t.expected)} Collected ${money(t.collected)} Balance ${money(t.balance)}</p>`}).join("");
-else if(SECTION=="expenses"&&canFees())html=schoolHead()+`<h3>💸 Expenses</h3><input id="expTitle" placeholder="Expense"><input id="expAmount" type="number" placeholder="Amount">
-<button onclick="addExpense()">Add</button><p>Collected ${money(all.collected)} Expenses ${money(expTotal)} Remaining <b>${money(all.collected-expTotal)}</b></p>`+
-Object.entries(DB.expenses).sort((a,b)=>b[0]-a[0]).map(([id,e])=>`<p><b>${e.title}</b> ${money(e.amount)} ${e.date} <button class="red" onclick="delExpense('${id}')">Delete</button></p>`).join("");
+CURTITLE=SECTION+" "+c;
+if(SECTION=="resources"&&isStaff()){let res=Object.entries(DB.resources).filter(([,r])=>r.cls==c);
+html=schoolHead()+`<h3>📂 ${c} Resources</h3><input id="resTitle" placeholder="Title"><input id="resSubject" placeholder="Subject">
+<input type="file" id="resFile"><button onclick="uploadResource()">Upload</button>`+
+res.map(([id,r])=>`<p><b>${r.title}</b> ${r.subject} ${r.fileName}<br><a href="${r.data}" download="${r.fileName}"><button class="blue">⬇ Download</button></a>
+<button class="red" onclick="delResource('${id}')">Delete</button></p>`).join("")}
+else if(SECTION=="bursarDash")html=schoolHead()+`<h3>💰 Fees Dashboard</h3><p>Expected ${money(all.expected)}<br>Collected ${money(all.collected)}<br>Balance ${money(all.balance)}<br>Defaulters ${all.defaulters}<br>Expenses ${money(expTotal)}<br>Remaining ${money(all.collected-expTotal)}</p>`;
+else if(SECTION=="payments")html=schoolHead()+`<h3>🧾 Payments History</h3>`+paymentsList().map(([id,p])=>{let s=DB.students.find(x=>x.id==p.studentId)||{};
+return `<p><b>${s.name||""}</b> ${s.cls||""} ${money(p.amount)} ${p.method} ${p.date} <button class="blue" onclick="receipt('${id}')">Receipt</button><button class="red" onclick="reversePay('${id}')">Reverse</button></p>`}).join("");
+else if(SECTION=="daily"){let today=new Date().toLocaleDateString(),td=paymentsList().filter(([,p])=>p.date==today);
+html=schoolHead()+`<h3>📆 Daily Collections ${today}</h3><p><b>${money(td.reduce((a,[,p])=>a+p.amount,0))}</b></p>`+td.map(([,p])=>`<p>${money(p.amount)} ${p.method}</p>`).join("")}
+else if(SECTION=="classSummary")html=schoolHead()+`<h3>🏫 Class Summary</h3><table><tr><th>Class</th><th>Expected</th><th>Collected</th><th>Balance</th></tr>`+
+CLASSES.map(x=>{let t=sumFees(DB.students.filter(s=>s.cls==x));return `<tr><td>${x}</td><td>${money(t.expected)}</td><td>${money(t.collected)}</td><td>${money(t.balance)}</td></tr>`}).join("")+"</table>";
+else if(SECTION=="categorySummary")html=schoolHead()+`<h3>🍽️ Category Summary</h3>`+["Day without Meal","Day with Meal","Boarding"].map(cat=>{let l=DB.students.filter(s=>s.category==cat),t=sumFees(l);return `<p><b>${cat}</b> ${l.length} Expected ${money(t.expected)} Collected ${money(t.collected)} Balance ${money(t.balance)}</p>`}).join("");
+else if(SECTION=="expenses")html=schoolHead()+`<h3>💸 Expenses</h3><input id="expTitle" placeholder="Expense"><input id="expAmount" type="number" placeholder="Amount"><button onclick="addExpense()">Add</button>`+
+Object.entries(DB.expenses).map(([id,e])=>`<p>${e.title} ${money(e.amount)} ${e.date} <button class="red" onclick="delExpense('${id}')">Delete</button></p>`).join("");
 else if(SECTION=="register")html=`<h3>➕ Register Learner - ${c}</h3><input id="rName" placeholder="Name"><select id="rGender"><option>M</option><option>F</option></select>
 <input id="rAge" type="number" placeholder="Age"><input id="rParent" placeholder="Parent name"><input id="rPhone" placeholder="Parent telephone">
-<input id="rAddress" placeholder="Address">
-<select id="rType"><option>New</option><option>Continuing</option></select>
+<input id="rAddress" placeholder="Address"><select id="rType"><option>New</option><option>Continuing</option></select>
 <select id="rCategory"><option>Day without Meal</option><option>Day with Meal</option>${level(c)!="Nursery"?`<option>Boarding</option>`:""}</select>
-<button onclick="registerLearner()">Register</button><p>New = full fees with uniform. Continuing = uniform removed. Parent login = telephone above.</p>`;
-else if(SECTION=="list")html=schoolHead()+`<h3>👥 ${c} Class List</h3>`+list.map((s,i)=>`<p>${i+1}. <b>${s.name}</b> ${s.adm||""} ${s.learnerType} | ${s.category}<br>Parent ${s.parentName||""} 📞 ${s.phone}${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p><hr>`).join("");
+<p>Learner Photo for ID: <input type="file" id="rPhoto" accept="image/*"></p>
+<button onclick="registerLearner()">Register</button>`;
+else if(SECTION=="list")html=schoolHead()+`<h3>👥 ${c} Class List</h3>`+list.map((s,i)=>`<p>${i+1}. ${photoHtml(s.photo)}<br><b>${s.name}</b> ${s.adm||""} ${s.learnerType} ${s.category}<br>Parent ${s.parentName||""} 📞 ${s.phone}<br>
+Photo: <input type="file" accept="image/*" onchange="changePhoto('${s.id}',this,'student')">
+${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p><hr>`).join("");
 else if(SECTION=="feesList")html=schoolHead()+`<h3>👥 ${c} Fees List</h3>`+feesTable(list,true);
-else if(SECTION=="structure")html=schoolHead()+`<h3>🧾 Fees Structure - New Learners</h3>
-<table><tr><th>Class</th><th>Day without Meal</th><th>Day with Meal</th><th>Boarding</th><th>Uniform Removed for Continuing</th></tr>
-<tr><td>Baby-Top</td><td>170,000</td><td>240,000</td><td>-</td><td>45,000</td></tr>
-<tr><td>P.1-P.3</td><td>185,000</td><td>255,000</td><td>335,000</td><td>50,000</td></tr>
-<tr><td>P.4-P.7</td><td>190,000</td><td>260,000</td><td>360,000</td><td>55,000</td></tr></table>
-<p>Continuing example P.5 Day with Meal: 260,000 - 55,000 = <b>205,000</b></p>`;
-else if(SECTION=="marks")html=`<h3>✏️ Marks</h3><table><tr><th>#</th><th>Name</th>${subs.map(s=>`<th>${s}</th>`).join("")}<th>Total</th><th>Avg</th><th>Pos</th>${upper?"<th>Agg</th><th>Div</th>":""}</tr>`+
-list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${subs.map(sub=>`<td><input data-r="${i}" data-c="${sub}" value="${(DB.marks[key(s.id)]||{})[sub]||""}" ${canMarks()?"":"disabled"} onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`).join("")}<td>${total(s)}</td><td>${avg(s)}</td><td>${pos(s)}</td>${upper?`<td>${aggregate(s)}</td><td>${division(s)}</td>`:""}</tr>`).join("")+"</table>";
-else if(SECTION=="marksheet")html=`<button class="blue" onclick="wordMarksheet()">⬇ Word</button><button class="gold" onclick="printMarksheet()">🖨 Print</button>`+marksheetHtml();
-else if(SECTION=="reports")html=list.map(s=>`<p><b>${s.name}</b> Avg ${avg(s)} Pos ${pos(s)} <button onclick="reportCard('${s.id}')">Open</button></p>`).join("");
+else if(SECTION=="structure")html=schoolHead()+`<h3>🧾 Fees Structure New Learners</h3><table><tr><th>Class</th><th>Day without Meal</th><th>Day with Meal</th><th>Boarding</th><th>Uniform Removed Continuing</th></tr>
+<tr><td>Baby-Top</td><td>170,000</td><td>240,000</td><td>-</td><td>45,000</td></tr><tr><td>P.1-P.3</td><td>185,000</td><td>255,000</td><td>335,000</td><td>50,000</td></tr>
+<tr><td>P.4-P.7</td><td>190,000</td><td>260,000</td><td>360,000</td><td>55,000</td></tr></table>`;
+else if(SECTION=="marks")html=schoolHead()+`<h3>✏️ ${c} Marks</h3><table><tr><th>#</th><th>Name</th>${subs.map(s=>`<th>${s}</th>`).join("")}<th>Total</th><th>Avg</th><th>Pos</th></tr>`+
+list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${subs.map(sub=>`<td><input data-r="${i}" data-c="${sub}" value="${(DB.marks[key(s.id)]||{})[sub]||""}" ${canMarks()?"":"disabled"} onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`).join("")}<td>${total(s)}</td><td>${avg(s)}</td><td>${pos(s)}</td></tr>`).join("")+"</table>";
+else if(SECTION=="marksheet")html=marksheetHtml();
+else if(SECTION=="reports")html=schoolHead()+`<h3>📄 ${c} Report Cards</h3>`+list.map(s=>`<p><b>${s.name}</b> Avg ${avg(s)} Pos ${pos(s)} <button onclick="reportCard('${s.id}')">Open Report</button></p>`).join("");
 else if(SECTION=="att"){let d=new Date().toISOString().slice(0,10),att=DB.attendance[d+"_"+c]||{};
-html=`<h3>✅ Attendance ${d}</h3>`+list.map(s=>`<p>${s.name}: <select ${canMarks()?"":"disabled"} onchange="setAtt('${s.id}',this.value)"><option value="">Not marked</option><option ${att[s.id]=="Present"?"selected":""}>Present</option><option ${att[s.id]=="Absent"?"selected":""}>Absent</option><option ${att[s.id]=="Late"?"selected":""}>Late</option></select></p>`).join("")}
-else if(SECTION=="subjects")html=schoolHead()+subs.map((s,i)=>`<p>${i+1}. <b>${s}</b> - ${DB.staff.filter(t=>t.cls==c&&t.subject==s).map(t=>t.name).join(", ")||"No teacher"}</p>`).join("");
-else if(SECTION=="fees"&&isParent())html=schoolHead()+`<h3>💰 My Child Fees</h3>`+pool().map(s=>{let f=feeOf(s);
-let pays=paymentsList().filter(([,p])=>p.studentId==s.id);
-return `<p><b>${s.name}</b> ${s.cls} ${s.learnerType} ${s.category}<br>Total ${money(f.total)} Paid ${money(f.paid)} <b>Balance ${money(f.balance)}</b></p>`+
-pays.map(([id,p])=>`<p>${p.date} - ${money(p.amount)} ${p.method} <button class="blue" onclick="receipt('${id}')">Receipt</button></p>`).join("")}).join("<hr>");
-else if(SECTION=="fees"&&canFees())html=schoolHead()+`<h3>💰 ${c} Record Fees</h3>`+list.map(s=>{let f=feeOf(s);return `<p><b>${s.name}</b> ${s.learnerType} ${s.category}<br>Total ${money(f.total)} Paid ${money(f.paid)} <b>Balance ${money(f.balance)}</b><br>
+html=schoolHead()+`<h3>✅ ${c} Attendance ${d}</h3>`+list.map(s=>`<p>${s.name}: <select onchange="setAtt('${s.id}',this.value)"><option value="">${att[s.id]||"Not marked"}</option><option>Present</option><option>Absent</option><option>Late</option></select></p>`).join("")}
+else if(SECTION=="subjects")html=schoolHead()+`<h3>📚 ${c} Subjects</h3>`+subs.map((s,i)=>`<p>${i+1}. <b>${s}</b> - ${DB.staff.filter(t=>t.cls==c&&t.subject==s).map(t=>t.name).join(", ")||"No teacher"}</p>`).join("");
+else if(SECTION=="fees"&&isParent())html=schoolHead()+`<h3>💰 My Child Fees</h3>`+pool().map(s=>{let f=feeOf(s);return `<p><b>${s.name}</b> ${s.cls}<br>Total ${money(f.total)} Paid ${money(f.paid)} Balance <b>${money(f.balance)}</b></p>`}).join("");
+else if(SECTION=="fees"&&canFees())html=schoolHead()+`<h3>💰 ${c} Fees</h3>`+list.map(s=>{let f=feeOf(s);return `<p><b>${s.name}</b> ${s.learnerType} ${s.category}<br>Total ${money(f.total)} Paid ${money(f.paid)} Balance ${money(f.balance)}<br>
 <select onchange="changeField('${s.id}','learnerType',this.value)"><option ${s.learnerType=="New"?"selected":""}>New</option><option ${s.learnerType=="Continuing"?"selected":""}>Continuing</option></select>
 <select onchange="changeField('${s.id}','category',this.value)"><option ${s.category=="Day without Meal"?"selected":""}>Day without Meal</option><option ${s.category=="Day with Meal"?"selected":""}>Day with Meal</option><option ${s.category=="Boarding"?"selected":""}>Boarding</option></select>
 <input id="pay_${s.id}" type="number" placeholder="Amount"><select id="method_${s.id}"><option>MTN Mobile Money</option><option>Airtel Money</option><option>Cash</option></select>
 <input id="txn_${s.id}" placeholder="Txn"><button class="blue" onclick="recordPay('${s.id}')">Record + Receipt</button><br>${contactBtns(s)}</p><hr>`}).join("");
-else if(SECTION=="defaulters"&&canFees())html=schoolHead()+`<h3>⚠️ ${c} Defaulters - tap Call/SMS/WhatsApp</h3>`+feesTable(list.filter(s=>feeOf(s).balance>0),true)+`<button onclick="window.print()">🖨 Print</button>`;
-else if(SECTION=="allDefaulters"&&canFees())html=schoolHead()+`<h3>⚠️ All Defaulters</h3>`+CLASSES.map(x=>`<h4>${x}</h4>`+feesTable(DB.students.filter(s=>s.cls==x&&feeOf(s).balance>0),true)).join("");
-else if(SECTION=="id")html=`<button onclick="window.print()">🖨 Print</button><br>`+list.map(s=>`<div class="idcard">${schoolHead()}<div style="font-size:50px">👤</div><b>${s.name}</b><br>${s.cls} | ${s.adm||""}<br>📞 ${s.phone}</div>`).join("");
+else if(SECTION=="defaulters")html=schoolHead()+`<h3>⚠️ ${c} Defaulters</h3>`+feesTable(list.filter(s=>feeOf(s).balance>0),true);
+else if(SECTION=="allDefaulters")html=schoolHead()+`<h3>⚠️ General Defaulters - All Classes</h3>`+CLASSES.map(x=>`<h4>${x}</h4>`+feesTable(DB.students.filter(s=>s.cls==x&&feeOf(s).balance>0),true)).join("");
+else if(SECTION=="id")html=schoolHead()+`<h3>🪪 ${c} Learner ID Cards</h3>`+list.map(s=>`<div class="idcard">${schoolHead()}${photoHtml(s.photo)}<br><b>${s.name}</b><br>${s.cls} | ${s.adm||""}<br>Parent 📞 ${s.phone}<br>${year.value}</div>`).join("");
+else if(SECTION=="staffId")html=schoolHead()+`<h3>🪪 Staff ID Cards</h3>`+DB.staff.map(s=>`<div class="idcard">${schoolHead()}${photoHtml(s.photo)}<br><b>${s.name}</b><br>${s.role}<br>${s.cls} | ${s.subject}<br>📞 ${s.phone}</div>`).join("");
 else if(SECTION=="ann"){let anns=Object.entries(DB.announcements).sort((a,b)=>b[0]-a[0]);
-html=`<h3>📢 Announcements</h3>`+(anns.map(([id,a])=>`<p><b>${a.title}</b><br>${a.body}<br>${a.date}${ME=="Admin"?`<button class="red" onclick="delAnn('${id}')">Delete</button>`:""}</p><hr>`).join("")||"None")+
+html=schoolHead()+`<h3>📢 Announcements</h3>`+anns.map(([id,a])=>`<p><b>${a.title}</b><br>${a.body}<br>${a.date}${ME=="Admin"?`<button class="red" onclick="delAnn('${id}')">Delete</button>`:""}</p>`).join("")+
 (ME=="Admin"?`<input id="annTitle" placeholder="Title"><br><textarea id="annBody" rows="3" style="width:90%"></textarea><br><button onclick="postAnn()">Post</button>`:"")}
 else if(SECTION=="staff")html=schoolHead()+`<h3>👨‍🏫 Staff</h3>`+(ME=="Admin"?`<input id="stName" placeholder="Name"><input id="stPhone" placeholder="Phone">
 <select id="stRole"><option>Class Teacher</option><option>Subject Teacher</option><option>Headteacher</option><option>DOS</option><option>Bursar</option><option>Non-Teaching</option></select>
 <select id="stClass">${CLASSES.map(x=>`<option>${x}</option>`).join("")}</select><input id="stSubject" placeholder="Subject">
 <input id="stSalary" type="number" placeholder="Salary"><select id="stDuty"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
-<button onclick="addStaff()">Enrol</button><hr>`:"")+DB.staff.map(s=>`<p><b>${s.name}</b> ${s.role} ${s.cls} ${s.subject} 📞 ${s.phone}${ME=="Admin"?`<button class="red" onclick="delStaff('${s.id}')">Delete</button>`:""}</p>`).join("");
-else if(SECTION=="duty")html=schoolHead()+["Monday","Tuesday","Wednesday","Thursday","Friday"].map(d=>`<p><b>${d}:</b> ${DB.staff.filter(s=>s.duty==d).map(s=>s.name).join(", ")||"-"}</p>`).join("");
-else if(SECTION=="payroll"&&ME=="Admin")html=schoolHead()+DB.staff.map(s=>`<p>${s.name} ${money(s.salary)}</p>`).join("")+`<b>Total ${money(DB.staff.reduce((a,s)=>a+(+s.salary||0),0))}</b>`;
-else if(SECTION=="staffSubjects")html=schoolHead()+DB.staff.map(s=>`<p><b>${s.name}</b> - ${s.subject} - ${s.cls}</p>`).join("");
-else if(SECTION=="admin"&&ME=="Admin")html=`<h3>⚙️ Admin</h3>Logo <input type="file" accept="image/*" onchange="changeLogo(this)">
+<p>Staff Photo: <input type="file" id="stPhoto" accept="image/*"></p><button onclick="addStaff()">Enrol Staff</button><hr>`:"")+
+DB.staff.map(s=>`<p>${photoHtml(s.photo)}<br><b>${s.name}</b> ${s.role} ${s.cls} ${s.subject} 📞 ${s.phone}<br>
+Photo: <input type="file" accept="image/*" onchange="changePhoto('${s.id}',this,'staff')">
+${ME=="Admin"?`<button class="red" onclick="delStaff('${s.id}')">Delete</button>`:""}</p><hr>`).join("");
+else if(SECTION=="duty")html=schoolHead()+`<h3>📅 Duty Roster</h3>`+["Monday","Tuesday","Wednesday","Thursday","Friday"].map(d=>`<p><b>${d}:</b> ${DB.staff.filter(s=>s.duty==d).map(s=>s.name).join(", ")||"-"}</p>`).join("");
+else if(SECTION=="payroll")html=schoolHead()+`<h3>💵 Payroll</h3>`+DB.staff.map(s=>`<p>${s.name} ${s.role} ${money(s.salary)}</p>`).join("")+`<b>Total ${money(DB.staff.reduce((a,s)=>a+(+s.salary||0),0))}</b>`;
+else if(SECTION=="staffSubjects")html=schoolHead()+`<h3>📚 Subjects Handled</h3>`+DB.staff.map(s=>`<p><b>${s.name}</b> - ${s.subject} - ${s.cls}</p>`).join("");
+else if(SECTION=="admin")html=`<h3>⚙️ Admin</h3>Logo <input type="file" accept="image/*" onchange="changeLogo(this)">
 <button class="red" onclick="DB.settings.logo='';save()">Delete Logo</button><hr>
-<button class="red" onclick="delTest()">Delete Test Learners</button><br>
 Pass N <input id="pN" type="number" value="${DB.settings.passNursery}" style="width:55px"> L <input id="pL" type="number" value="${DB.settings.passLower}" style="width:55px">
 U <input id="pU" type="number" value="${DB.settings.passUpper}" style="width:55px"><button onclick="savePass()">Save</button>
 <button class="gold" onclick="promote()">Term 3 Promotion</button>`;
 else html="<p>Not allowed.</p>";
-sec.innerHTML=html}
-function uploadResource(){let f=resFile.files[0];if(!f||!resTitle.value)return alert("Enter title and choose file");
-if(f.size>700000)return alert("File too big, use under 700KB");
-let r=new FileReader();r.onload=()=>{DB.resources[Date.now()]={cls:cls.value,title:resTitle.value,subject:resSubject.value,fileName:f.name,data:r.result,date:new Date().toLocaleDateString()};save();alert("Uploaded to "+cls.value)};r.readAsDataURL(f)}
-function delResource(id){if(confirm("Delete resource?")){delete DB.resources[id];save()}}
+CURDOC=html;sec.innerHTML=docButtons()+html}
+function uploadResource(){let f=resFile.files[0];if(!f||!resTitle.value)return alert("Title + file");if(f.size>700000)return alert("Under 700KB");
+let r=new FileReader();r.onload=()=>{DB.resources[Date.now()]={cls:cls.value,title:resTitle.value,subject:resSubject.value,fileName:f.name,data:r.result,date:new Date().toLocaleDateString()};save()};r.readAsDataURL(f)}
+function delResource(id){if(confirm("Delete?")){delete DB.resources[id];save()}}
 function receipt(id){let p=DB.payments[id],s=DB.students.find(x=>x.id==p.studentId)||{};SECTION="receipt";detail.classList.remove("hidden");
-sec.innerHTML=`<div class="reportPage">${schoolHead()}<h2 style="text-align:center">OFFICIAL RECEIPT</h2>
-<p>No ${id.slice(-6)} Date ${p.date}</p><p><b>${s.name||""}</b> ${s.cls||""} ${s.category||""}</p>
-<p>Amount <b>${money(p.amount)}</b> ${p.method} Txn ${p.txn||"-"}</p>
-<p>Balance <b>${s.id?money(feeOf(s).balance):""}</b></p><p>Bursar Sign __________ Stamp __________</p></div>
-<button onclick="window.print()">🖨 Print Receipt</button>`}
-function reversePay(id){if(!confirm("Reverse payment?"))return;let p=DB.payments[id];
-if(DB.fees[p.studentId])DB.fees[p.studentId].paid=Math.max(0,(DB.fees[p.studentId].paid||0)-p.amount);delete DB.payments[id];save()}
+CURTITLE="Receipt "+(s.name||"");CURDOC=`<div class="reportPage">${schoolHead()}<h2 style="text-align:center">OFFICIAL RECEIPT</h2>
+<p>No ${id.slice(-6)} Date ${p.date}</p><p><b>${s.name||""}</b> ${s.cls||""}</p><p>Amount <b>${money(p.amount)}</b> ${p.method}</p>
+<p>Balance <b>${s.id?money(feeOf(s).balance):""}</b></p><p>Bursar Sign ______ Stamp ______</p></div>`;
+sec.innerHTML=docButtons()+CURDOC}
+function reversePay(id){if(!confirm("Reverse?"))return;let p=DB.payments[id];if(DB.fees[p.studentId])DB.fees[p.studentId].paid=Math.max(0,(DB.fees[p.studentId].paid||0)-p.amount);delete DB.payments[id];save()}
 function addExpense(){DB.expenses[Date.now()]={title:expTitle.value,amount:+expAmount.value,date:new Date().toLocaleDateString()};save()}
 function delExpense(id){if(confirm("Delete?")){delete DB.expenses[id];save()}}
 function marksheetHtml(){let subs=SUB[level(cls.value)],upper=["P.4","P.5","P.6","P.7"].includes(cls.value);
 return schoolHead()+`<h3 style="text-align:center">MARKSHEET ${cls.value} Term ${term.value} ${exam.value} ${year.value}</h3>
 <table border="1"><tr><th>#</th><th>Adm</th><th>Name</th>${subs.map(s=>`<th>${s}</th>`).join("")}<th>Total</th><th>Avg</th><th>Pos</th>${upper?"<th>Agg</th><th>Div</th>":""}</tr>`+
 DB.students.filter(s=>s.cls==cls.value).map((s,i)=>{let m=DB.marks[key(s.id)]||{};return `<tr><td>${i+1}</td><td>${s.adm||""}</td><td>${s.name}</td>${subs.map(x=>`<td>${m[x]||""}</td>`).join("")}<td>${total(s)}</td><td>${avg(s)}</td><td>${pos(s)}</td>${upper?`<td>${aggregate(s)}</td><td>${division(s)}</td>`:""}</tr>`}).join("")+"</table>"}
-function wordMarksheet(){let b=new Blob(["<html><body>"+marksheetHtml()+"</body></html>"],{type:"application/msword"});let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`Marksheet_${cls.value}.doc`;a.click()}
-function printMarksheet(){report.classList.remove("hidden");report.innerHTML=marksheetHtml()+`<button onclick="window.print()">🖨 Print</button>`}
-function registerLearner(){if(!rName.value||!rPhone.value)return alert("Enter name and parent telephone");let id=Date.now()+"";
-DB.students.push({id,name:rName.value,gender:rGender.value,age:rAge.value,parentName:rParent.value,phone:rPhone.value.trim(),address:rAddress.value,learnerType:rType.value,category:rCategory.value,cls:cls.value,adm:"ELE/"+year.value+"/"+id.slice(-4)});
-DB.fees[id]={paid:0};save();alert("Registered. Parent login: "+rPhone.value);SECTION="list";FOCUS=id;render()}
-function changeField(id,field,val){DB.students.find(x=>x.id==id)[field]=val;save()}
-function addStaff(){DB.staff.push({id:Date.now()+"",name:stName.value,phone:stPhone.value,role:stRole.value,cls:stClass.value,subject:stSubject.value,salary:+stSalary.value||0,duty:stDuty.value});save()}
+function registerLearner(){if(!rName.value||!rPhone.value)return alert("Name + telephone");
+compressPhoto(rPhoto.files[0],photo=>{let id=Date.now()+"";
+DB.students.push({id,photo,name:rName.value,gender:rGender.value,age:rAge.value,parentName:rParent.value,phone:rPhone.value.trim(),address:rAddress.value,learnerType:rType.value,category:rCategory.value,cls:cls.value,adm:"ELE/"+year.value+"/"+id.slice(-4)});
+DB.fees[id]={paid:0};save();alert("Registered. Parent login "+rPhone.value);SECTION="list";FOCUS=id;render()})}
+function changeField(id,f,v){DB.students.find(x=>x.id==id)[f]=v;save()}
+function addStaff(){compressPhoto(stPhoto.files[0],photo=>{
+DB.staff.push({id:Date.now()+"",photo,name:stName.value,phone:stPhone.value,role:stRole.value,cls:stClass.value,subject:stSubject.value,salary:+stSalary.value||0,duty:stDuty.value});save()})}
 function delStaff(id){if(confirm("Delete staff?")){DB.staff=DB.staff.filter(s=>s.id!=id);save()}}
-function changeLogo(i){let r=new FileReader();r.onload=()=>{DB.settings.logo=r.result;save();drawHeads()};r.readAsDataURL(i.files[0])}
+function changeLogo(i){compressPhoto(i.files[0],d=>{DB.settings.logo=d;save();drawHeads()})}
 function postAnn(){DB.announcements[Date.now()]={title:annTitle.value,body:annBody.value,date:new Date().toLocaleDateString()};save()}
 function delAnn(id){delete DB.announcements[id];save()}
 function setAtt(id,v){let d=new Date().toISOString().slice(0,10),ak=d+"_"+cls.value;DB.attendance[ak]=DB.attendance[ak]||{};DB.attendance[ak][id]=v;save()}
@@ -253,18 +250,17 @@ save();setTimeout(()=>receipt(pid),600)}
 function enterDown(e,r,c){if(e.key=="Enter"){e.preventDefault();document.querySelector(`input[data-r="${r+1}"][data-c="${c}"]`)?.focus()}}
 function setMark(id,sub,v){DB.marks[key(id)]=DB.marks[key(id)]||{};DB.marks[key(id)][sub]=+v||"";save()}
 function delLearner(id){if(confirm("Delete learner?")){DB.students=DB.students.filter(s=>s.id!=id);save()}}
-function delTest(){DB.students=DB.students.filter(s=>!s.test);DB.settings.testDeleted=true;save();alert("Test learners deleted")}
 function savePass(){DB.settings.passNursery=+pN.value;DB.settings.passLower=+pL.value;DB.settings.passUpper=+pU.value;save()}
 function promote(){if(term.value!="3")return alert("Term 3 only");exam.value="EOT";if(!confirm("Promote?"))return;
-DB.students.forEach(s=>{s.learnerType="Continuing";if(avg(s)>=DB.settings["pass"+level(s.cls)]){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated";s.promoted="PROMOTED"}else s.promoted="REPEAT"});save()}
+DB.students.forEach(s=>{s.learnerType="Continuing";if(avg(s)>=DB.settings["pass"+level(s.cls)]){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated"} });save()}
 function reportCard(id){let s=DB.students.find(x=>x.id==id),subs=SUB[level(s.cls)],m=DB.marks[key(id)]||{},upper=["P.4","P.5","P.6","P.7"].includes(s.cls);
-report.classList.remove("hidden");
-report.innerHTML=`<div class="reportPage">${schoolHead()}<h2 style="text-align:center">REPORT CARD Term ${term.value} ${exam.value} ${year.value}</h2>
+CURTITLE="Report Card "+s.name;
+CURDOC=`<div class="reportPage">${schoolHead()}<h2 style="text-align:center">REPORT CARD Term ${term.value} ${exam.value} ${year.value}</h2>
 <p><b>${s.name}</b> ${s.adm||""} ${s.cls} Position ${pos(s)}/${DB.students.filter(x=>x.cls==s.cls).length}</p>
 <table><tr><th>Subject</th><th>Mark</th>${upper?"<th>Grade</th>":""}<th>Remark</th></tr>
 ${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td>${upper?`<td>${grade(m[x])}</td>`:""}<td>${m[x]?remark(m[x]):"-"}</td></tr>`).join("")}
 <tr><td><b>TOTAL</b></td><td><b>${total(s)}</b></td>${upper?"<td></td>":""}<td><b>Avg ${avg(s)}%</b></td></tr></table>
 ${upper?`<h3 style="text-align:center">Aggregate ${aggregate(s)} | Division ${division(s)}</h3>`:""}
-<p><b>Class Teacher:</b> ${tComment(s)} Sign ______</p><p><b>Headteacher:</b> ${hComment(s)} Sign ______ Stamp ______</p></div>
-<button onclick="window.print()">🖨 Print / PDF</button>`;report.scrollIntoView()}
+<p><b>Class Teacher:</b> ${tComment(s)} Sign ______</p><p><b>Headteacher:</b> ${hComment(s)} Sign ______ Stamp ______</p></div>`;
+report.classList.remove("hidden");report.innerHTML=docButtons()+CURDOC;report.scrollIntoView()}
 </script></body></html>
