@@ -18,7 +18,8 @@ td input{width:64px;padding:7px;margin:0}.bar{background:#0b5c2e;color:#fff;padd
 <div id="login" class="card"><h2>Login</h2>
 <select id="role"><option>Admin</option><option>Class Teacher</option><option>Parent</option></select>
 <input id="pass" type="password" placeholder="Password / Parent phone">
-<button onclick="login()">LOGIN</button><p id="msg"></p></div>
+<button onclick="login()">LOGIN</button><p id="msg"></p>
+<p><small>Parent: select Parent, password is your telephone number</small></p></div>
 <div id="app" class="hidden">
 <div class="card noprint">Year <input id="year" type="number" value="2027" style="width:80px">
 Term <select id="term"><option>1</option><option>2</option><option>3</option></select>
@@ -28,32 +29,35 @@ Class <select id="cls"></select>
 <div id="dash" class="card"></div><div id="adminBox" class="card noprint"></div>
 <div class="card"><h3>Marks Grid: type mark, press Enter</h3><div id="grid"></div>
 <button class="gold" onclick="downloadExcel()">⬇ Download Marksheet Excel</button></div>
-<div class="card"><h3>Learners / Report Cards</h3><div id="learners"></div></div>
+<div class="card"><h3>Learners / Fees / Report Cards</h3><div id="learners"></div></div>
 <div id="report" class="card hidden"></div>
 </div></div>
 <script>
-const firebaseConfig={apiKey:"AIzaSyDNBYvWyFwqfFgg2rZBxuulVgoyQH57DGM",authDomain:"elegu-school-app.firebaseapp.com",projectId:"elegu-school-app",storageBucket:"elegu-school-app.firebasestorage.app",messagingSenderId:"312964670978",appId:"1:312964670978:web:0916baad0c98406d65e91b"};
+const firebaseConfig={apiKey:"AIzaSyDNBYvWyFwqfFgg2rZBxuulVgoyQH57DGM",authDomain:"elegu-school-app.firebaseapp.com",projectId:"elegu-school-app",storageBucket:"elegu-school-app.firebasestorage.app",messagingSenderId:"312964670978",appId:"1:312964670978:web:0916baad0c98406d65e91b",databaseURL:"https://elegu-school-app-default-rtdb.firebaseio.com"};
 firebase.initializeApp(firebaseConfig);
 const db=firebase.database(),ref=db.ref("x9_v2");
 db.ref(".info/connected").on("value",s=>conn.textContent=s.val()?"🟢 CONNECTED":"🔴 OFFLINE");
-let DB={students:[],marks:{},passwords:{Admin:"admin123",Teacher:"teacher123"},settings:{passNursery:50,passLower:50,passUpper:50}},ME="",LOADED=false;
+let DB={students:[],marks:{},fees:{},passwords:{Admin:"admin123",Teacher:"teacher123"},settings:{passNursery:50,passLower:50,passUpper:50}},ME="",LOADED=false;
 const CLASSES=["Baby","Middle","Top","P.1","P.2","P.3","P.4","P.5","P.6","P.7"];
 const SUB={Nursery:["LA1","LA2","LA3","LA4","LA5"],Lower:["Literacy 1","Literacy 2","Numeracy","English","Religious Education"],Upper:["English","Mathematics","Science","Social Studies","Religious Education"]};
+const FEE={Nursery:150000,Lower:180000,Upper:220000};
 cls.innerHTML=CLASSES.map(c=>`<option>${c}</option>`).join("");
 ref.on("value",s=>{let v=s.val()||{};DB={...DB,...v};
 DB.students=Array.isArray(v.students)?v.students:Object.values(v.students||{});
 DB.students.forEach(x=>{x.cls=x.cls||x.class||x.className||"P.1";x.phone=x.phone||x.parentPhone||"";x.id=x.id||Math.random().toString(36).slice(2)});
-DB.marks=v.marks||{};DB.passwords=v.passwords||DB.passwords;
+DB.marks=v.marks||{};DB.fees=v.fees||{};DB.passwords=v.passwords||DB.passwords;
 if(!DB.passwords.Admin)DB.passwords.Admin=DB.passwords.admin||"admin123";
 if(!DB.passwords.Teacher)DB.passwords.Teacher=DB.passwords.teacher||"teacher123";
 DB.settings=v.settings||DB.settings;LOADED=true;msg.textContent="✅ Ready, login now";if(ME)render();});
 function level(c){return["Baby","Middle","Top"].includes(c)?"Nursery":["P.1","P.2","P.3"].includes(c)?"Lower":"Upper"}
 function save(){ref.set(DB)}
+function money(n){return "UGX "+(+n||0).toLocaleString()}
+function feeOf(s){let f=DB.fees[s.id]||{};let total=f.total||FEE[level(s.cls)],paid=f.paid||0;return{total,paid,balance:total-paid}}
 function login(){let r=role.value,p=pass.value.trim();
 if(r=="Admin"&&(p==DB.passwords.Admin||p=="admin123"))ME="Admin";
 else if(r=="Class Teacher"&&(p==DB.passwords.Teacher||p=="teacher123"))ME="Teacher";
 else if(r=="Parent"&&DB.students.some(s=>s.phone==p))ME="Parent:"+p;
-else return msg.textContent=LOADED?"Wrong password / phone":"Wait, still loading database...";
+else return msg.textContent=LOADED?"Wrong password / phone":"Wait, still loading...";
 document.getElementById("login").classList.add("hidden");app.classList.remove("hidden");render();}
 function key(id){return `${year.value}_T${term.value}_${exam.value}_${id}`}
 function avg(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].map(x=>+m[x]).filter(x=>x>0);
@@ -61,11 +65,12 @@ return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
 function pos(s){let a=DB.students.filter(x=>x.cls==s.cls).sort((x,y)=>avg(y)-avg(x));return a.findIndex(x=>x.id==s.id)+1}
 function render(){
 dash.innerHTML="<h3>Dashboard</h3>"+CLASSES.map(c=>{let n=DB.students.filter(s=>s.cls==c).length;
-return `<div class="bar" style="width:${Math.max(90,n*18)}px">${c}: ${n}</div>`}).join("");
+return `<div class="bar" style="width:${Math.max(90,n*18)}px">${c}: ${n}</div>`}).join("")+
+`<p><b>Total fees balance:</b> ${money(DB.students.reduce((a,s)=>a+feeOf(s).balance,0))}</p>`;
 adminBox.innerHTML=ME!="Admin"?"":`<h3>Admin</h3>
 <input id="newName" placeholder="Learner name"><input id="newPhone" placeholder="Parent phone">
 <button onclick="addLearner()">Add Learner to selected class</button>
-<button class="gold" onclick="addTest()">Add Test Learners</button>
+<button class="gold" onclick="addFullTest()">⭐ Add Full Test Learners</button>
 <button class="red" onclick="delTest()">Delete Test Learners</button><br>
 Pass Nursery <input id="pN" type="number" value="${DB.settings.passNursery}" style="width:60px">
 Lower <input id="pL" type="number" value="${DB.settings.passLower}" style="width:60px">
@@ -74,21 +79,41 @@ Upper <input id="pU" type="number" value="${DB.settings.passUpper}" style="width
 <button class="gold" onclick="promote()">Run Term 3 Promotion</button>`;
 let list=DB.students.filter(s=>s.cls==cls.value);
 if(ME.startsWith("Parent:"))list=DB.students.filter(s=>s.phone==ME.slice(7));
-let subs=SUB[level(cls.value)];
+let subs=SUB[level(list[0]?.cls||cls.value)];
 grid.innerHTML=`<table><tr><th>#</th><th>Name</th>${subs.map(s=>`<th>${s}</th>`).join("")}<th>Avg</th><th>Pos</th></tr>`+
-list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${subs.map(sub=>{
+list.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td>${SUB[level(s.cls)].map(sub=>{
 let v=(DB.marks[key(s.id)]||{})[sub]||"";
 return `<td><input data-r="${i}" data-c="${sub}" value="${v}" ${ME.startsWith("Parent")?"disabled":""} onchange="setMark('${s.id}','${sub}',this.value)" onkeydown="enterDown(event,${i},'${sub}')"></td>`}).join("")}
 <td><b>${avg(s)}</b></td><td>${pos(s)}</td></tr>`).join("")+"</table>";
-learners.innerHTML=list.map(s=>`<p><b>${s.name}</b> ${s.cls} | Parent: ${s.phone} | Avg ${avg(s)}
+learners.innerHTML=list.map(s=>{let f=feeOf(s);return `<p><b>${s.name}</b> (${s.adm||""}) ${s.cls} | ${s.gender||""} Age ${s.age||""}<br>
+Parent: ${s.parentName||""} 📞 ${s.phone} <b>(Parent password)</b> | ${s.address||""}<br>
+Fees: Total ${money(f.total)} | Paid ${money(f.paid)} | <b>Balance ${money(f.balance)}</b> | Avg ${avg(s)} Pos ${pos(s)}<br>
 <button onclick="reportCard('${s.id}')">Report PDF</button>
-${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p>`).join("")||"No learners";}
+${ME=="Admin"?`<button class="red" onclick="delLearner('${s.id}')">Delete</button>`:""}</p><hr>`}).join("")||"No learners";}
 function enterDown(e,r,c){if(e.key=="Enter"){e.preventDefault();let n=document.querySelector(`input[data-r="${r+1}"][data-c="${c}"]`);if(n)n.focus();}}
 function setMark(id,sub,v){DB.marks[key(id)]=DB.marks[key(id)]||{};DB.marks[key(id)][sub]=+v||"";save()}
-function addLearner(){DB.students.push({id:Date.now()+"",name:newName.value,cls:cls.value,phone:newPhone.value});save()}
+function addLearner(){let id=Date.now()+"";DB.students.push({id,name:newName.value,cls:cls.value,phone:newPhone.value,adm:"ELE/"+id.slice(-4)});
+DB.fees[id]={total:FEE[level(cls.value)],paid:0};save()}
 function delLearner(id){if(confirm("Delete learner?")){DB.students=DB.students.filter(s=>s.id!=id);save()}}
-function addTest(){let n=1;CLASSES.forEach(c=>{["Amina","Brian","Fatuma"].forEach(name=>{
-DB.students.push({id:"test"+Date.now()+n,name:name+" Test "+c,cls:c,test:true,phone:"07000000"+String(n).padStart(2,"0")});n++})});save();alert("30 test learners added")}
+function addFullTest(){
+if(!confirm("Replace old test learners with 30 full test learners?"))return;
+DB.students=DB.students.filter(s=>!s.test);
+let data=[["Amina Nakato","F","Hajati Mariam"],["Brian Okello","M","Mr Okello James"],["Fatuma Namono","F","Hajji Musa Namono"]];
+let n=1;
+CLASSES.forEach((c,ci)=>{data.forEach((d,di)=>{
+let id="test"+ci+"_"+di,phone="0701000"+String(100+n).slice(1);
+let s={id,test:true,name:d[0]+" "+c,gender:d[1],parentName:d[2],cls:c,phone,parentPhone:phone,
+age:3+ci,adm:"ELE/2027/"+String(n).padStart(3,"0"),address:"Elegu, Amuru District"};
+DB.students.push(s);
+let total=FEE[level(c)],paid=[total,total/2,50000][di];
+DB.fees[id]={total,paid};
+[1,2,3].forEach(t=>["BOT","MOT","EOT"].forEach(ex=>{
+let k=`2027_T${t}_${ex}_${id}`;DB.marks[k]={};
+SUB[level(c)].forEach(sub=>DB.marks[k][sub]=45+Math.floor(Math.random()*51));
+}));
+n++;
+})});
+save();alert("30 full test learners added with fees, phones, marks. Parent password = phone, e.g. 0701000101")}
 function delTest(){if(confirm("Delete all test learners?")){DB.students=DB.students.filter(s=>!s.test);save()}}
 function savePass(){DB.settings={passNursery:+pN.value,passLower:+pL.value,passUpper:+pU.value};save();alert("Saved")}
 function promote(){if(term.value!="3")return alert("Promotion is Term 3 only");exam.value="EOT";
@@ -96,19 +121,23 @@ if(!confirm("Promote learners above pass mark?"))return;
 DB.students.forEach(s=>{let pass=DB.settings["pass"+level(s.cls)];
 if(avg(s)>=pass){let i=CLASSES.indexOf(s.cls);s.cls=i<9?CLASSES[i+1]:"Graduated";s.promoted="PROMOTED"}else s.promoted="REPEAT"});save();alert("Promotion done")}
 function downloadExcel(){let subs=SUB[level(cls.value)];
-let rows=[["ELEGU ISLAMIC - "+cls.value+" Term "+term.value+" "+exam.value],["#","Name",...subs,"Average","Position"]];
+let rows=[["ELEGU ISLAMIC - "+cls.value+" Term "+term.value+" "+exam.value],
+["#","Adm","Name","Parent Phone",...subs,"Average","Position","Fees Balance"]];
 DB.students.filter(s=>s.cls==cls.value).forEach((s,i)=>{let m=DB.marks[key(s.id)]||{};
-rows.push([i+1,s.name,...subs.map(x=>m[x]||""),avg(s),pos(s)])});
+rows.push([i+1,s.adm||"",s.name,s.phone,...subs.map(x=>m[x]||""),avg(s),pos(s),feeOf(s).balance])});
 let ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb,ws,"Marksheet");
 XLSX.writeFile(wb,`Marksheet_${cls.value}_Term${term.value}_${exam.value}.xlsx`)}
-function reportCard(id){let s=DB.students.find(x=>x.id==id),subs=SUB[level(s.cls)],m=DB.marks[key(id)]||{};
+function reportCard(id){let s=DB.students.find(x=>x.id==id),subs=SUB[level(s.cls)],m=DB.marks[key(id)]||{},f=feeOf(s);
 report.classList.remove("hidden");
 report.innerHTML=`<div style="text-align:center"><h1>ELEGU ISLAMIC</h1><p>Faith and diligence</p>
 <h2>REPORT CARD - Term ${term.value} ${exam.value} ${year.value}</h2></div>
-<p><b>Name:</b> ${s.name} &nbsp; <b>Class:</b> ${s.cls} &nbsp; <b>Position:</b> ${pos(s)}</p>
+<p><b>Name:</b> ${s.name} &nbsp; <b>Adm:</b> ${s.adm||""} &nbsp; <b>Class:</b> ${s.cls} &nbsp; <b>Position:</b> ${pos(s)}</p>
+<p><b>Parent:</b> ${s.parentName||""} 📞 ${s.phone}</p>
 <table><tr><th>Subject</th><th>Mark</th></tr>${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td></tr>`).join("")}</table>
-<p><b>Average:</b> ${avg(s)}%</p>${term.value=="3"?`<p><b>${s.promoted||""}</b></p>`:""}
+<p><b>Average:</b> ${avg(s)}%</p>
+<p><b>Fees:</b> Total ${money(f.total)} | Paid ${money(f.paid)} | Balance ${money(f.balance)}</p>
+${term.value=="3"?`<p><b>${s.promoted||""}</b></p>`:""}
 <br><p>Class Teacher Sign: __________ &nbsp; Headteacher Sign: __________</p>
 <button onclick="window.print()">🖨 Print / Save PDF</button>`;report.scrollIntoView()}
 </script></body></html>
