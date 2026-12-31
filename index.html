@@ -519,4 +519,18 @@ render=function(){oldRender6();
 if(SECTION=="reports"&&isParent()){
 document.querySelectorAll("#sec button").forEach(b=>{
 if(b.textContent.trim()=="Open")b.textContent="📄 English Report"})}};
+</script><script>
+let oldRender7=render;
+render=function(){oldRender7();
+if(SECTION!="marks"&&SECTION!="marksheet")return;
+let tables=document.querySelectorAll("#sec table");
+if(!document.body.innerHTML.includes("Arabic
+let at=tables[26utables.length-1]],rows=[...at.rows];
+let tots=rows.slice(1).map(r=>[...r.cells].slice(1).reduce((a,c)=>a+(+(c.querySelector("input")?.value||c.textContent)||0),0));
+let sorted=[...tots].sort((a,b)=>b-a);
+rows.forEach((r,i)=>{
+if(i==0){["Total","Avg","Pos"].forEach(t=>{let th=document.createElement("th");th.textContent=t;r.appendChild(th)})}
+else{let n=r.cells.length-1;
+[tots[i-1],n?Math.round(tots[i-1]/n):0,sorted.indexOf(tots[i-1])+1].forEach(v=>{let td=document.createElement("td");td.textContent=v;r.appendChild(td)})}
+})};
 </script></body></html>
