@@ -407,7 +407,7 @@ if(ONLINE){audit("Logged in");save()}
 NAV=true;DIR="slideRight";render();return}
 oldLogin()};
 let oldAllowed=allowed;
-allowed=function(sec){if(isArabicTeacher())return["marks","marksheet","subjects","ann"].includes(sec);return oldAllowed(sec)};
+allowed=function(sec){if(isArabicTeacher())return["marks","marksheet","subjects","ann","reports"].includes(sec);return oldAllowed(sec)};
 let oldPool=pool;
 pool=function(){if(isArabicTeacher())return active().filter(s=>s.cls!="P.7");return oldPool()};
 let oldOpenClass=openClass;
@@ -434,4 +434,60 @@ document.querySelectorAll("#sec input[data-c]").forEach(i=>{i.disabled=!(i.datas
 let stRole=document.getElementById("stRole");
 if(stRole&&![...stRole.options].some(o=>o.text=="Arabic Teacher")){let o=document.createElement("option");o.text="Arabic Teacher";stRole.add(o)}
 };
+</script><script>
+const AR_SUBS=["القرآن الكريم","الفقه","التربية الإسلامية","اللغة العربية","الخط والإملاء"];
+["Nursery","Lower","Upper"].forEach(k=>{SUB[k]=SUB[k].filter(x=>x!="Arabic");AR_SUBS.forEach(x=>{if(!SUB[k].includes(x))SUB[k].push(x)})});
+total=function(s){let m=DB.marks[key(s.id)]||{};return SUB[level(s.cls)].filter(x=>x!="Arabic"&&!(s.cls=="P.7"&&AR_SUBS.includes(x))).reduce((a,x)=>a+(+m[x]||0),0)};
+avg=function(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].filter(x=>x!="Arabic"&&!(s.cls=="P.7"&&AR_SUBS.includes(x))).map(x=>+m[x]).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};
+let oldSetMark2=setMark;
+setMark=function(id,sub,v){
+if(isArabicTeacher()){
+if(!AR_SUBS.includes(sub)||cls.value=="P.7")return alert("Arabic Teacher: Arabic subjects only, Nursery-P.6");
+if(marksLocked())return alert("Marks locked");
+DB.marks[key(id)]=DB.marks[key(id)]||{};DB.marks[key(id)][sub]=+v||"";save();return}
+if(ME=="Teacher"&&AR_SUBS.includes(sub))return alert("Arabic subjects: Arabic Teacher only");
+oldSetMark2(id,sub,v)};
+let oldRender2=render;
+render=function(){
+SUB.Upper=SUB.Upper.filter(x=>x!="Arabic"&&!AR_SUBS.includes(x));
+if(cls.value!="P.7")AR_SUBS.forEach(x=>SUB.Upper.push(x));
+oldRender2();
+document.querySelectorAll("#sec table").forEach(tb=>{let ths=[...tb.querySelectorAll("tr:first-child th")];let idx=ths.findIndex(th=>th.textContent.trim()=="Arabic");if(idx>=0)[...tb.rows].forEach(r=>{if(r.cells[idx])r.deleteCell(idx)})});
+document.querySelectorAll("#sec p").forEach(p=>{let b=p.querySelector("b");if(b&&b.textContent.trim()=="Arabic")p.remove()});
+document.querySelectorAll("#sec input[data-c]").forEach(i=>{let ar=AR_SUBS.includes(i.dataset.c);if(isArabicTeacher())i.disabled=!(ar&&!marksLocked());else if(ME=="Teacher"&&ar)i.disabled=true});
+SUB.Upper=SUB.Upper.filter(x=>x!="Arabic");
+};
+</script><script>
+const AR2=(typeof AR_SUBS!=="undefined")?AR_SUBS:["القرآن الكريم","الفقه","التربية الإسلامية","اللغة العربية","الخط والإملاء"];
+function arGrade(m){m=+m;return!m?"-":m>=90?"ممتاز":m>=80?"جيد جداً":m>=70?"جيد":m>=50?"مقبول":"ضعيف"}
+function arabicReport(id){
+let s=DB.students.find(x=>x.id==id),m=DB.marks[key(id)]||{};
+let tot=AR2.reduce((a,x)=>a+(+m[x]||0),0);
+let entered=AR2.filter(x=>+m[x]>0).length;
+let av=entered?Math.round(tot/entered):0;
+CURTITLE="Arabic Report "+s.name;
+CURDOC=`<div class="reportPage" dir="rtl" style="text-align:right">
+<div style="text-align:center">${logoHtml()}<h2 style="color:#0b5c2e;margin:2px">${SCHOOL.name}</h2>
+<p style="margin:2px"><b><i>"${SCHOOL.motto}"</i></b><br>${SCHOOL.address}<br>${SCHOOL.box} | ${SCHOOL.phone}</p>
+<hr style="border:2px solid #e6a800"><h2>بطاقة تقرير اللغة العربية</h2>
+<p>الفصل: ${term.value} &nbsp; الامتحان: ${exam.value} &nbsp; السنة: ${year.value}</p></div>
+<p><b>الاسم:</b> ${s.name} &nbsp;&nbsp; <b>الصف:</b> ${s.cls}</p>
+<table><tr><th>المادة</th><th>الدرجة</th><th>التقدير</th></tr>
+${AR2.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td><td>${arGrade(m[x])}</td></tr>`).join("")}
+<tr><td><b>المجموع</b></td><td><b>${tot} / ${entered*100}</b></td><td><b>${arGrade(av)}</b></td></tr>
+<tr><td><b>المعدل</b></td><td colspan="2"><b>${av}%</b></td></tr></table>
+<br><p>توقيع معلم العربية: ....................</p>
+<p>توقيع مدير المدرسة: ....................</p></div>`;
+showReport(CURDOC)}
+let oldReportCard=reportCard;
+reportCard=function(id){if(isArabicTeacher())return arabicReport(id);oldReportCard(id)};
+let oldRender3=render;
+render=function(){oldRender3();
+if(SECTION=="reports"){
+document.querySelectorAll("#sec button").forEach(b=>{
+let oc=b.getAttribute("onclick")||"";
+let mt=oc.match(/reportCard\('([^']+)'\)/);
+if(mt&&!b.dataset.arDone){b.dataset.arDone="1";
+let nb=document.createElement("button");nb.className="gold";nb.textContent="📖 Arabic Report";
+nb.onclick=()=>arabicReport(mt[1]);b.after(nb)}})}};
 </script></body></html>
