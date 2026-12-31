@@ -573,7 +573,8 @@ body{background:#fff}
 </style><script>
 downloadDoc=function(){
 let body=CURDOC.includes(SCHOOL.name)?CURDOC:schoolHead()+CURDOC;
-let css=`@page Section1{size:21cm 29.7cm;margin:1.27cm}div.Section1{page:Section1}body{font-family:Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px}.logo{width:76px;height:76px}.reportPage{border:6px double #0b5c2e;padding:20px}`;
+body=body.replace('class="logo"','width="90" height="90" style="width:90px;height:90px"');
+let css=`@page Section1{size:21cm 29.7cm;margin:1.27cm}div.Section1{page:Section1}body{font-family:Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px}.reportPage{border:6px double #0b5c2e;padding:20px;height:26cm}`;
 let a=document.createElement("a");
 a.href=URL.createObjectURL(new Blob([`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>${css}</style></head><body><div class="Section1">${cleanDoc(body)}</div></body></html>`],{type:"application/msword"}));
 a.download=CURTITLE.replace(/\s+/g,"_")+".doc";a.click()};
