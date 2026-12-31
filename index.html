@@ -67,7 +67,7 @@ const SCHOOL={name:"ELEGU ISLAMIC NURSERY AND PRIMARY SCHOOL",motto:"Faith and D
 const TEACHER_PASS={"Baby":"baby123","Middle":"middle123","Top":"top123","P.1":"p1123","P.2":"p2123","P.3":"p3123","P.4":"p4123","P.5":"p5123","P.6":"p6123","P.7":"p7123"};
 const FEES={Nursery:{"Day without Meal":170000,"Day with Meal":240000,"Boarding":240000},Lower:{"Day without Meal":185000,"Day with Meal":255000,"Boarding":335000},Upper:{"Day without Meal":190000,"Day with Meal":260000,"Boarding":360000}};
 const UNIFORM={Nursery:45000,Lower:50000,Upper:55000};
-const THEME={home:"#0b5c2e",class:"#14914a",groupFees:"#b8860b",groupStaff:"#7c3aed",groupAdmin:"#374151",groupAcademics:"#1455a3",fees:"#b8860b",bursarDash:"#b8860b",ledger:"#8a6d00",payments:"#1455a3",expenses:"#c2410c",defaulters:"#b91c1c",allDefaulters:"#b91c1c",autoMsg:"#128c4a",structure:"#6d4c00",marks:"#1455a3",marksheet:"#1d4ed8",reports:"#0b5c2e",att:"#0f766e",subjects:"#7c3aed",register:"#d97706",list:"#14914a",feesList:"#b8860b",id:"#92400e",staffId:"#92400e",staff:"#7c3aed",duty:"#6d28d9",payroll:"#b8860b",ann:"#db2777",backup:"#374151",audit:"#111827",admin:"#374151",resources:"#0369a1",timetable:"#0369a1",examTimetable:"#be123c",transfers:"#57534e",staffAtt:"#0f766e",locks:"#991b1b"};
+const THEME={groupLearnersAcademics:"#1455a3",groupLearnersFees:"#b8860b",home:"#0b5c2e",class:"#14914a",groupFees:"#b8860b",groupStaff:"#7c3aed",groupAdmin:"#374151",groupAcademics:"#1455a3",fees:"#b8860b",bursarDash:"#b8860b",ledger:"#8a6d00",payments:"#1455a3",expenses:"#c2410c",defaulters:"#b91c1c",allDefaulters:"#b91c1c",autoMsg:"#128c4a",structure:"#6d4c00",marks:"#1455a3",marksheet:"#1d4ed8",reports:"#0b5c2e",att:"#0f766e",subjects:"#7c3aed",register:"#d97706",list:"#14914a",feesList:"#b8860b",id:"#92400e",staffId:"#92400e",staff:"#7c3aed",duty:"#6d28d9",payroll:"#b8860b",ann:"#db2777",backup:"#374151",audit:"#111827",admin:"#374151",resources:"#0369a1",timetable:"#0369a1",examTimetable:"#be123c",transfers:"#57534e",staffAtt:"#0f766e",locks:"#991b1b"};
 const firebaseConfig={apiKey:"AIzaSyDNBYvWyFwqfFgg2rZBxuulVgoyQH57DGM",authDomain:"elegu-school-app.firebaseapp.com",projectId:"elegu-school-app",storageBucket:"elegu-school-app.firebasestorage.app",messagingSenderId:"312964670978",appId:"1:312964670978:web:0916baad0c98406d65e91b",databaseURL:"https://elegu-school-app-default-rtdb.firebaseio.com"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database(),ref=db.ref("x9_v2");
 let ONLINE=false,SERVER_LOADED=false,BASE_VERSION=0;
@@ -185,23 +185,23 @@ dash.classList.toggle("hidden",!(SCREEN=="home"||SCREEN=="group"));
 classHome.classList.toggle("hidden",SCREEN!="class");detail.classList.toggle("hidden",SCREEN!="detail");
 let classes=isParent()||isTeacher()?[MYCLASS]:CLASSES;
 if(SCREEN=="group"){
-let tiles=GROUP=="Fees"?tile("💰","Dashboard","bursarDash",true)+tile("📒","General Ledger","ledger",true)+tile("⚠️","All Defaulters","allDefaulters",true)+tile("🤖","Auto Msg","autoMsg",true)+tile("🧾","Payments","payments",true)+tile("💸","Expenses","expenses",true)+tile("🔒","Lock Fees","locks",true):
+let tiles=GROUP.startsWith("Learners")?classes.map(c=>`<div class="tile" style="background:#14914a" onclick="openClass('${c}')"><span>${ICONS[CLASSES.indexOf(c)]}</span><b>${c}</b><small>${active().filter(s=>s.cls==c).length}</small></div>`).join("") +(GROUP=="LearnersFees"?tile("💰","Dashboard","bursarDash",true)+tile("📒","General Ledger","ledger",true)+tile("⚠️","All Defaulters","allDefaulters",true)+tile("🧾","Payments","payments",true)+tile("💸","Expenses","expenses",true)+tile("🔒","Lock Fees","locks",true):""):GROUP=="Fees"?tile("💰","Dashboard","bursarDash",true)+tile("📒","General Ledger","ledger",true)+tile("⚠️","All Defaulters","allDefaulters",true)+tile("🤖","Auto Msg","autoMsg",true)+tile("🧾","Payments","payments",true)+tile("💸","Expenses","expenses",true)+tile("🔒","Lock Fees","locks",true):
 GROUP=="Staff"?tile("👨‍🏫","Staff","staff")+tile("🪪","Staff ID","staffId")+tile("📅","Duty","duty")+tile("✅","Staff Attendance","staffAtt")+(ME=="Admin"?tile("💵","Payroll","payroll"):""):
 GROUP=="Academics"?tile("✏️","Marks","marks")+tile("📝","Marksheet","marksheet")+tile("📄","Reports","reports")+tile("✅","Attendance","att")+tile("📚","Subjects","subjects")+tile("🪪","ID Cards","id"):
 tile("💾","Backup","backup")+tile("🕵️","Audit","audit")+tile("🔒","Locks","locks",true)+tile("⚙️","Admin","admin");
 dash.innerHTML=`<div class="screenHead" style="background:${THEME["group"+GROUP]}">${GROUP} ${GROUP=="Academics"?cls.value:""}</div><div class="tiles">${tiles}</div>`;
 }else dash.innerHTML=`<div class="screenHead" style="background:${THEME.home}">🏠 Home</div><div class="tiles">`+
-(canFees()?groupTile("💰","Fees","Fees"):"")+
-classes.map(c=>`<div class="tile" style="background:#14914a" onclick="openClass('${c}')"><span>${ICONS[CLASSES.indexOf(c)]}</span><b>${c}</b><small>${active().filter(s=>s.cls==c).length}</small></div>`).join("")+
+(!isBursar()?groupTile("🎓","Learners & Academics","LearnersAcademics"):"")+(canFees()?groupTile("💳","Learners & Fees","LearnersFees"):"")+
+
 (ME=="Admin"||ME=="DOS"?groupTile("👨‍🏫","Staff","Staff"):"")+(ME=="Admin"?groupTile("⚙️","Admin","Admin"):"")+tile("📢","News","ann")+"</div>";
 let c=cls.value,classList=isParent()?pool():active().filter(s=>s.cls==c);
 let list=FOCUS?DB.students.filter(s=>s.id==FOCUS):GENERAL?active():classList;
 classHome.innerHTML=`<div class="screenHead" style="background:${THEME.class}">${c} Class</div><div class="tiles">`+
-(isBursar()?tile("👥","Fees List","feesList")+tile("📒","Ledger","ledger")+tile("💰","Record","fees")+tile("⚠️","Defaulters","defaulters")+tile("🤖","Auto Msg","autoMsg")+tile("🧾","Structure","structure")+tile("🗓️","Timetable","timetable"):
+(isBursar()||GROUP=="LearnersFees"?tile("👥","Fees List","feesList")+tile("📒","Ledger","ledger")+tile("💰","Record","fees")+tile("⚠️","Defaulters","defaulters")+tile("🤖","Auto Msg","autoMsg")+tile("🧾","Structure","structure")+tile("🗓️","Timetable","timetable"):
 (canMarks()?tile("➕","Register","register"):"")+tile("👥","Class List","list")+groupTile("🎓","Academics","Academics")+
 tile("🗓️","Timetable","timetable")+tile("📝","Exam Timetable","examTimetable")+
 (canMarks()?tile("📂","Resources","resources")+tile("🚪","Transfers","transfers"):"")+
-(canFees()||isParent()?tile("💰","Fees","fees")+tile("📒","Ledger","ledger"):"")+tile("📢","News","ann"))+"</div>";
+(isParent()?tile("💰","Fees","fees")+tile("📒","Ledger","ledger"):"")+tile("📢","News","ann"))+"</div>";
 if(SCREEN=="home"||SCREEN=="group")animate(dash);if(SCREEN=="class")animate(classHome);
 if(SCREEN!="detail"){NAV=false;return}
 let subs=SUB[level(c)],html="",docHtml=null,all=sumFees(active());CURTITLE=SECTION+" "+(GENERAL?"General":c);
