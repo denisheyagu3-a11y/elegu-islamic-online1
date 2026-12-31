@@ -392,5 +392,46 @@ let nav=document.querySelector(".bottomNav");let b=document.createElement("butto
 </script><script>
 function readersForClass(){let c=cls.value;let list=STORIES.map((s,i)=>({s,i})).filter(x=>["P.4","P.5","P.6","P.7"].includes(c)?!x.s.c.startsWith("English"):true);
 report.classList.remove("hidden");report.innerHTML='<button class="red" onclick="report.classList.add(\'hidden\')">✖ Close</button><h2>📚 Readers '+c+'</h2>'+list.map(x=>'<p><button style="width:95%;text-align:left" onclick="openStory('+x.i+')">'+x.s.e+' '+x.s.t+'<br><small>'+x.s.c+'</small></button></p>').join("")}
-setInterval(()=>{let box=document.querySelector("#classHome .tiles");if(box&&!document.getElementById("readersTile")){let d=document.createElement("div");d.id="readersTile";d.className="tile";d.style.background="#0369a1";d.innerHTML="<span>📚</span><b>Readers</b>";d.onclick=readersForClass;box.appendChild(d)}},500);
+setInterval(()=>{let box=document.querySelector("#classHome .tiles");if(box&&!document.getElementById("readersTile")){let d=document.createElement("div");d.id="readersTile";d.className="tile";d.style.background="#0369a1";d.innerHTML="<span>📚</span><b>Readers</b>";d.onclick=readersForClass;box.appendChild(d)}},500);</script><script>
+["Nursery","Lower","Upper"].forEach(k=>{if(!SUB[k].includes("Arabic"))SUB[k].push("Arabic")});
+let roleSel=document.getElementById("role");
+if(![...roleSel.options].some(o=>o.text=="Arabic Teacher")){let o=document.createElement("option");o.text="Arabic Teacher";roleSel.add(o,4)}
+function isArabicTeacher(){return ME=="Arabic Teacher"}
+let oldLogin=login;
+login=function(){
+if(role.value=="Arabic Teacher"){
+if(clean(pass.value)!="arabic123")return msg.textContent="Wrong password";
+ME="Arabic Teacher";MYCLASS="";cls.value="Baby";
+document.getElementById("login").classList.add("hidden");app.classList.remove("hidden");
+if(ONLINE){audit("Logged in");save()}
+NAV=true;DIR="slideRight";render();return}
+oldLogin()};
+let oldAllowed=allowed;
+allowed=function(sec){if(isArabicTeacher())return["marks","marksheet","subjects","ann"].includes(sec);return oldAllowed(sec)};
+let oldPool=pool;
+pool=function(){if(isArabicTeacher())return active().filter(s=>s.cls!="P.7");return oldPool()};
+let oldOpenClass=openClass;
+openClass=function(c){if(isArabicTeacher()&&c=="P.7")return;oldOpenClass(c)};
+let oldTotal=total;
+total=function(s){let m=DB.marks[key(s.id)]||{};return SUB[level(s.cls)].filter(x=>!(s.cls=="P.7"&&x=="Arabic")).reduce((a,x)=>a+(+m[x]||0),0)};
+let oldAvg=avg;
+avg=function(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].filter(x=>!(s.cls=="P.7"&&x=="Arabic")).map(x=>+m[x]).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};
+let oldSetMark=setMark;
+setMark=function(id,sub,v){
+if(isArabicTeacher()&&(sub!="Arabic"||cls.value=="P.7"))return alert("Arabic Teacher: Arabic marks only, Nursery-P.6");
+if(isArabicTeacher()&&marksLocked())return alert("Marks locked");
+oldSetMark(id,sub,v)};
+let oldRender=render;
+render=function(){
+SUB.Upper=SUB.Upper.filter(x=>x!="Arabic");
+if(cls.value!="P.7")SUB.Upper.push("Arabic");
+oldRender();
+if(isArabicTeacher()){
+document.querySelectorAll(".tile").forEach(t=>{
+if(t.textContent.includes("P.7"))t.style.display="none";
+if(SCREEN=="class"&&!t.textContent.includes("Academics")&&!t.textContent.includes("News"))t.style.display="none"});
+document.querySelectorAll("#sec input[data-c]").forEach(i=>{i.disabled=!(i.dataset.c=="Arabic"&&!marksLocked())})}
+let stRole=document.getElementById("stRole");
+if(stRole&&![...stRole.options].some(o=>o.text=="Arabic Teacher")){let o=document.createElement("option");o.text="Arabic Teacher";stRole.add(o)}
+};
 </script></body></html>
