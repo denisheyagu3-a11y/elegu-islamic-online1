@@ -490,4 +490,33 @@ let mt=oc.match(/reportCard\('([^']+)'\)/);
 if(mt&&!b.dataset.arDone){b.dataset.arDone="1";
 let nb=document.createElement("button");nb.className="gold";nb.textContent="📖 Arabic Report";
 nb.onclick=()=>arabicReport(mt[1]);b.after(nb)}})}};
+<script>
+total=function(s){let m=DB.marks[key(s.id)]||{};return SUB[level(s.cls)].filter(x=>x!="Arabic"&&!AR2.includes(x)).reduce((a,x)=>a+(+m[x]||0),0)};
+avg=function(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].filter(x=>x!="Arabic"&&!AR2.includes(x)).map(x=>+m[x]).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};
+let oldRender5=render;
+render=function(){oldRender5();
+if(SECTION!="marks"&&SECTION!="marksheet")return;
+let tb=document.querySelector("#sec table");if(!tb)return;
+let ths=[...tb.querySelectorAll("tr:first-child th")];
+let arIdx=ths.map((th,i)=>AR2.includes(th.textContent.trim())?i:-1).filter(i=>i>=0);
+if(!arIdx.length)return;
+let at=document.createElement("table");
+[...tb.rows].forEach(r=>{let nr=at.insertRow();
+[0,...arIdx].forEach(i=>{if(!r.cells[i])return;
+let c=r.cells[i].cloneNode(true);
+let oi=r.cells[i].querySelector("input"),ni=c.querySelector("input");
+if(oi&&ni){ni.value=oi.value;ni.disabled=oi.disabled}
+nr.appendChild(c)})});
+arIdx.slice().reverse().forEach(idx=>{[...tb.rows].forEach(r=>{if(r.cells[idx])r.deleteCell(idx)})});
+let h1=document.createElement("h3");h1.textContent="📚 English Subjects";
+let h2=document.createElement("h3");h2.textContent="📖 Arabic Subjects / المواد العربية";
+tb.before(h1);tb.after(h2);h2.after(at);
+if(isArabicTeacher()){h1.style.display="none";tb.style.display="none"}
+};
+</script><script>
+let oldRender6=render;
+render=function(){oldRender6();
+if(SECTION=="reports"&&isParent()){
+document.querySelectorAll("#sec button").forEach(b=>{
+if(b.textContent.trim()=="Open")b.textContent="📄 English Report"})}};
 </script></body></html>
