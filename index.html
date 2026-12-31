@@ -578,4 +578,52 @@ let css=`@page Section1{size:21cm 29.7cm;margin:1.27cm}div.Section1{page:Section
 let a=document.createElement("a");
 a.href=URL.createObjectURL(new Blob([`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>${css}</style></head><body><div class="Section1">${cleanDoc(body)}</div></body></html>`],{type:"application/msword"}));
 a.download=CURTITLE.replace(/\s+/g,"_")+".doc";a.click()};
+</script><script>
+DB.settings.passMark=DB.settings.passMark||50;
+DB.settings.nextTerm=DB.settings.nextTerm||"";
+function autoComment(a){
+let p=+DB.settings.passMark||50;
+if(a>=80)return["Excellent work. Keep it up.","Outstanding performance. Congratulations."];
+if(a>=70)return["Very good work. Aim higher.","Very good performance. Keep improving."];
+if(a>=60)return["Good work. More effort needed.","Good performance. Work harder next term."];
+if(a>=p)return["Fair work. Revise more.","Fair performance. More support needed at home."];
+return["Needs more support and revision.","Below pass mark. Parent guidance is needed."]}
+function promoText(s,a){
+if(term.value!="3"||exam.value!="EOT")return"";
+let p=+DB.settings.passMark||50,i=CLASSES.indexOf(s.cls);
+let d=a<p?"REPEAT "+s.cls:s.cls=="P.7"?"GRADUATED":"PROMOTED TO "+CLASSES[i+1];
+return`<p><b>Decision:</b> ${d} (Pass mark ${p}%)</p>`}
+let prevRC=reportCard;
+reportCard=function(id){prevRC(id);
+if(isArabicTeacher())return;
+let s=DB.students.find(x=>x.id==id),a=avg(s),c=autoComment(a);
+let add=`<p><b>Class Teacher:</b> ${c[0]}</p><p><b>Headteacher:</b> ${c[1]}</p>${promoText(s,a)}<p style="color:blue"><b>Fees Balance:</b> ${money(feeOf(s).balance)}</p><p style="color:red"><b>Next term begins:</b> ${DB.settings.nextTerm||"To be announced"}</p><p>Class Teacher Sign: ................ Headteacher Sign: ................</p>`;
+CURDOC=CURDOC.replace(/<\/div>\s*$/,add+"</div>");showReport(CURDOC)};
+let prevAR=arabicReport;
+arabicReport=function(id){prevAR(id);
+let s=DB.students.find(x=>x.id==id),m=DB.marks[key(id)]||{};
+let en=AR2.filter(x=>+m[x]>0),a=en.length?Math.round(AR2.reduce((t,x)=>t+(+m[x]||0),0)/en.length):0;
+let c=autoComment(a);
+let add=`<p><b>تعليق المعلم:</b> ${c[0]}</p><p><b>تعليق المدير:</b> ${c[1]}</p>${promoText(s,a)}<p style="color:blue"><b>رصيد الرسوم:</b> ${money(feeOf(s).balance)}</p><p style="color:red"><b>بداية الفصل القادم:</b> ${DB.settings.nextTerm||"سيعلن لاحقاً"}</p>`;
+CURDOC=CURDOC.replace(/<\/div>\s*$/,add+"</div>");showReport(CURDOC)};
+function saveReportSettings(){
+DB.settings.passMark=+document.getElementById("passMark").value||50;
+DB.settings.nextTerm=document.getElementById("nextTerm").value;
+audit("Changed pass mark/next term");save();alert("Saved ✅")}
+function autoPromote(){
+if(term.value!="3"||exam.value!="EOT")return alert("Set Term 3 and EOT first");
+let p=+DB.settings.passMark||50;
+if(!confirm("Promote all learners now? Pass mark "+p+"%"))return;
+active().forEach(s=>{let a=avg(s),i=CLASSES.indexOf(s.cls);
+if(a>=p){if(s.cls=="P.7")s.status="Graduated";else s.cls=CLASSES[i+1]}});
+audit("Auto promotion Term 3");save();render();alert("Promotion done ✅")}
+let prevRenderSet=render;
+render=function(){prevRenderSet();
+if(ME!="Admin"||SCREEN!="home"||document.getElementById("reportSettings"))return;
+let d=document.createElement("div");d.id="reportSettings";d.className="card";
+d.innerHTML=`<h3>⚙️ Report Settings</h3>Pass mark % <input id="passMark" type="number" value="${DB.settings.passMark}" style="width:70px">
+Next term <input id="nextTerm" type="date" value="${DB.settings.nextTerm}">
+<button onclick="saveReportSettings()">Save</button>
+<button class="gold" onclick="autoPromote()">🎓 Auto Promote Term 3</button>`;
+dash.after(d)};
 </script></body></html>
