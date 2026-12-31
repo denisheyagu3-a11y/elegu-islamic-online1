@@ -522,10 +522,9 @@ if(b.textContent.trim()=="Open")b.textContent="📄 English Report"})}};
 </script><script>
 let oldRender7=render;
 render=function(){oldRender7();
-if(SECTION!="marks"&&SECTION!="marksheet")return;
 let tables=document.querySelectorAll("#sec table");
 if(!document.body.innerHTML.includes("Arabic
-let at=tables[26utables.length-1]],rows=[...at.rows];
+let at=tables[tables.length-1],rows=[...at.rows];
 let tots=rows.slice(1).map(r=>[...r.cells].slice(1).reduce((a,c)=>a+(+(c.querySelector("input")?.value||c.textContent)||0),0));
 let sorted=[...tots].sort((a,b)=>b-a);
 rows.forEach((r,i)=>{
