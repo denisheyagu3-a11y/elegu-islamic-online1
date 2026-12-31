@@ -520,11 +520,29 @@ if(SECTION=="reports"&&isParent()){
 document.querySelectorAll("#sec button").forEach(b=>{
 if(b.textContent.trim()=="Open")b.textContent="📄 English Report"})}};
 </script><script>
+allowed=function(sec){if(isArabicTeacher())return["marks","marksheet","subjects","ann","reports","list"].includes(sec);return oldAllowed(sec)};
 let oldRender7=render;
 render=function(){oldRender7();
+if(isArabicTeacher()&&SCREEN=="class"){
+document.querySelectorAll(".tile").forEach(t=>{
+if(t.textContent.includes("Class List")||t.textContent.includes("Academics")||t.textContent.includes("News"))t.style.display=""})}
+if(SECTION=="reports"){
+document.querySelectorAll("#sec button").forEach(b=>{
+if(isArabicTeacher()&&b.textContent.trim()=="Open")b.style.display="none";
+if(ME=="Teacher"&&b.textContent.includes("Arabic Report"))b.style.display="none"})}
+if(SECTION=="subjects"){
+document.querySelectorAll("#sec p").forEach(p=>{
+let b=p.querySelector("b");if(!b)return;
+let ar=AR2.includes(b.textContent.trim());
+if(isArabicTeacher()&&!ar)p.style.display="none";
+if(ME=="Teacher"&&ar)p.style.display="none"})}
 let tables=document.querySelectorAll("#sec table");
-if(!document.body.innerHTML.includes("Arabic
-let at=tables[tables.length-1],rows=[...at.rows];
+if(!tables.length||!document.body.innerHTML.includes("Arabic Subjects"))return;
+let at=tables[tables.length-1];
+let h2=[...document.querySelectorAll("#sec h3")].find(x=>x.textContent.includes("Arabic Subjects"));
+if(ME=="Teacher"){at.style.display="none";if(h2)h2.style.display="none";return}
+let rows=[...at.rows];
+if(!rows.length||rows[0].textContent.includes("Total"))return;
 let tots=rows.slice(1).map(r=>[...r.cells].slice(1).reduce((a,c)=>a+(+(c.querySelector("input")?.value||c.textContent)||0),0));
 let sorted=[...tots].sort((a,b)=>b-a);
 rows.forEach((r,i)=>{
