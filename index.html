@@ -656,7 +656,7 @@ let prevRenderPay=render;
 render=function(){prevRenderPay();
 let old=document.getElementById("payrollBox");if(old)old.remove();
 if(!["Admin","Bursar"].includes(ME))return;
-if(!["admin","finance"].includes(SECTION))return;
+if(!["admin","finance","expenses"].includes(SECTION))return;
 let b=bud(),ex=DB.expenses.filter(x=>x.month==PAYM);
 let wage=DB.staff.reduce((t,s)=>t+netPay(s),0);
 let paidWage=DB.staff.filter(s=>payRec(s.id).paid).reduce((t,s)=>t+netPay(s),0);
