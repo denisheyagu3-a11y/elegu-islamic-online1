@@ -490,7 +490,7 @@ let mt=oc.match(/reportCard\('([^']+)'\)/);
 if(mt&&!b.dataset.arDone){b.dataset.arDone="1";
 let nb=document.createElement("button");nb.className="gold";nb.textContent="📖 Arabic Report";
 nb.onclick=()=>arabicReport(mt[1]);b.after(nb)}})}};
-<script>
+</script><script>
 total=function(s){let m=DB.marks[key(s.id)]||{};return SUB[level(s.cls)].filter(x=>x!="Arabic"&&!AR2.includes(x)).reduce((a,x)=>a+(+m[x]||0),0)};
 avg=function(s){let m=DB.marks[key(s.id)]||{},v=SUB[level(s.cls)].filter(x=>x!="Arabic"&&!AR2.includes(x)).map(x=>+m[x]).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0};
 let oldRender5=render;
