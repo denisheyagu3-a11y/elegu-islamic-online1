@@ -696,5 +696,37 @@ ${DB.staff.map(s=>{let r=payRec(s.id);return`<tr><td>${s.name}<br><small>${s.rol
 <td><button onclick="payslip(${s.id})">🧾</button>${ME=="Admin"?`<button onclick="delStaff(${s.id})">🗑</button>`:""}</td></tr>`}).join("")}
 </table><small>Tick Paid = automatically counted in Salaries expense & budget.</small>`;
 document.body.appendChild(d)};
-let bb=document.createElement("button");bb.textContent="📊 Budget";bb.style.cssText="position:fixed;bottom:18px;right:18px;z-index:9999;background:#0a7a42;color:#fff;padding:14px 18px;border-radius:30px;font-size:16px;border:none";bb.onclick=function(){SECTION="budget";render();window.scrollTo(0,0)};document.body.appendChild(bb);setInterval(function(){bb.style.display=["Admin","Bursar"].includes(ME)?"block":"none"},500);
+ </script><script>
+DB.todos=DB.todos||{};
+function myTodos(){return DB.todos[ME]=DB.todos[ME]||[]}
+function addTodo(){let t=tdText.value.trim();if(!t)return alert("Enter task");
+myTodos().push({id:Date.now(),text:t,when:tdWhen.value,done:false,alarmed:false});
+save();render()}
+function toggleTodo(id){let x=myTodos().find(x=>x.id==id);x.done=!x.done;save();render()}
+function delTodo(id){DB.todos[ME]=myTodos().filter(x=>x.id!=id);save();render()}
+function beep(){try{let a=new(window.AudioContext||window.webkitAudioContext)();
+[0,400,800].forEach(t=>{let o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
+o.frequency.value=880;g.gain.value=.3;o.start(a.currentTime+t/1000);o.stop(a.currentTime+t/1000+.3)})}catch(e){}
+if(navigator.vibrate)navigator.vibrate([300,200,300,200,300])}
+setInterval(function(){if(!ME||!DB.todos[ME])return;let now=Date.now();
+myTodos().forEach(x=>{if(!x.done&&!x.alarmed&&x.when&&new Date(x.when).getTime()<=now){
+x.alarmed=true;save();beep();alert("🔔 Reminder: "+x.text);if(SECTION=="todo")render()}})},20000);
+let prevRenderTodo=render;
+render=function(){prevRenderTodo();
+let old=document.getElementById("todoBox");if(old)old.remove();
+if(SECTION!="todo")return;
+let list=myTodos().slice().sort((a,b)=>(a.when||"9999")<(b.when||"9999")?-1:1);
+let d=document.createElement("div");d.id="todoBox";d.className="card";
+d.style.cssText="margin:12px;margin-bottom:100px";
+d.innerHTML=`<h3>✅ My To-Do & Alarms</h3><p><small>${ME} • Keep app open for alarm to ring 🔔</small></p>
+<input id="tdText" placeholder="Task e.g. Mark books" style="width:95%">
+<p><input type="datetime-local" id="tdWhen"> <button onclick="addTodo()">+ Add</button></p>
+${list.length?list.map(x=>{let over=!x.done&&x.when&&new Date(x.when).getTime()<Date.now();
+return`<p style="${over?"color:red;font-weight:bold":""}">
+<input type="checkbox" ${x.done?"checked":""} onchange="toggleTodo(${x.id})">
+<span style="${x.done?"text-decoration:line-through":""}">${x.text.replace(/</g,"&lt;")}</span>
+${x.when?"<br><small>🔔 "+x.when.replace("T"," ")+(over?" OVERDUE":"")+"</small>":""}
+<button onclick="delTodo(${x.id})">🗑</button></p>`}).join(""):"<p>No tasks yet.</p>"}`;
+document.body.appendChild(d)};
+let tb=document.createElement("button");tb.textContent="✅ To-Do";tb.style.cssText="position:fixed;bottom:18px;right:18px;z-index:9999;background:#6a1b9a;color:#fff;padding:14px 18px;border-radius:30px;font-size:16px;border:none";tb.onclick=function(){SECTION="todo";render();window.scrollTo(0,document.body.scrollHeight)};document.body.appendChild(tb);setInterval(function(){tb.style.display=ME?"block":"none"},500);
 </script></body></html>
