@@ -619,11 +619,11 @@ if(a>=p){if(s.cls=="P.7")s.status="Graduated";else s.cls=CLASSES[i+1]}});
 audit("Auto promotion Term 3");save();render();alert("Promotion done ✅")}
 let prevRenderSet=render;
 render=function(){prevRenderSet();
-if(ME!="Admin"||SCREEN!="home"||document.getElementById("reportSettings"))return;
+let old=document.getElementById("reportSettings");if(old)old.remove();if(ME!="Admin"||SECTION!="admin")return;
 let d=document.createElement("div");d.id="reportSettings";d.className="card";
 d.innerHTML=`<h3>⚙️ Report Settings</h3>Pass mark % <input id="passMark" type="number" value="${DB.settings.passMark}" style="width:70px">
 Next term <input id="nextTerm" type="date" value="${DB.settings.nextTerm}">
 <button onclick="saveReportSettings()">Save</button>
 <button class="gold" onclick="autoPromote()">🎓 Auto Promote Term 3</button>`;
-dash.after(d)};
+sec.appendChild(d)};
 </script></body></html>
