@@ -550,4 +550,17 @@ if(i==0){["Total","Avg","Pos"].forEach(t=>{let th=document.createElement("th");t
 else{let n=r.cells.length-1;
 [tots[i-1],n?Math.round(tots[i-1]/n):0,sorted.indexOf(tots[i-1])+1].forEach(v=>{let td=document.createElement("td");td.textContent=v;r.appendChild(td)})}
 })};
-</script></body></html>
+let oldReportCard2=reportCard;
+reportCard=function(id){
+if(isArabicTeacher())return arabicReport(id);
+let s=DB.students.find(x=>x.id==id);
+let subs=SUB[level(s.cls)].filter(x=>x!="Arabic"&&!AR2.includes(x));
+let m=DB.marks[key(id)]||{};
+let upper=["P.4","P.5","P.6","P.7"].includes(s.cls);
+CURTITLE="Report "+s.name;
+CURDOC=`<div class="reportPage">${schoolHead()}<h2>REPORT CARD Term ${term.value} ${exam.value} ${year.value}</h2>
+<p><b>${s.name}</b> ${s.cls} Position ${pos(s)}</p>
+<table><tr><th>Subject</th><th>Mark</th><th>Remark</th></tr>
+${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td><td>${m[x]?remark(m[x]):"-"}</td></tr>`).join("")}</table>
+<p>Total ${total(s)} Avg ${avg(s)}% ${upper?"Aggregate "+aggregate(s)+" Division "+division(s):""}</p></div>`;
+showReport(CURDOC)};</script></body></html>
