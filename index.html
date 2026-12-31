@@ -278,7 +278,7 @@ else if(SECTION=="ann")html=head+Object.entries(DB.announcements).map(([id,a])=>
 ${ME=="Admin"?`<button class="red" onclick="delAnn('${id}')">Delete</button>`:""}</p>`).join("")+
 (ME=="Admin"?`<input id="annTitle" placeholder="Title"><textarea id="annBody" style="width:95%"></textarea><button onclick="postAnn()">Post</button>`:"");
 else if(SECTION=="staff")html=head+(ME=="Admin"?`<input id="stName" placeholder="Name"><input id="stPhone" placeholder="Phone">
-<select id="stRole"><option>Class Teacher</option><option>Subject Teacher</option><option>Headteacher</option><option>DOS</option><option>Bursar</option></select>
+<select id="stRole"><option>Class Teacher</option><option>Subject Teacher</option><option>Headteacher</option><option>DOS</option><option>Bursar</option><option>Arabic Teacher</option><option>Cook</option><option>Matron</option><option>School Coach</option><option>Driver</option><option>Cleaner</option><option>Day Watchman</option><option>Night Watchman</option><option>Other</option></select>
 <select id="stClass">${CLASSES.map(x=>`<option>${x}</option>`).join("")}</select><input id="stSubject" placeholder="Subject">
 <input id="stSalary" type="number" placeholder="Salary"><select id="stDuty"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
 <p>Photo <input type="file" id="stPhoto" accept="image/*"></p><button onclick="addStaff()">Enrol</button><hr>`:"")+
@@ -339,7 +339,7 @@ if(active().some(s=>s.phone==rPhone.value.trim())&&!confirm("Telephone already u
 compressPhoto(rPhoto.files[0],photo=>{let id=Date.now()+"";
 DB.students.push({id,photo,name:rName.value,gender:rGender.value,age:rAge.value,parentName:rParent.value,phone:rPhone.value.trim(),learnerType:rType.value,category:rCategory.value,cls:cls.value,status:"Active",startYear:+year.value,startTerm:+term.value,adm:"ELE/"+year.value+"/"+id.slice(-4)});
 DB.fees[id]={terms:{}};audit("Registered "+rName.value);save();SECTION="list";FOCUS=id;SCREEN="detail";render()})}
-function addStaff(){if(!stName.value.trim())return;compressPhoto(stPhoto.files[0],photo=>{DB.staff.push({id:Date.now()+"",photo,name:stName.value,phone:stPhone.value,role:stRole.value,cls:stClass.value,subject:stSubject.value,salary:+stSalary.value||0,duty:stDuty.value});save()})}
+function addStaff(){if(!stName.value.trim())return;let nt=["Cook","Matron","Driver","Cleaner","Day Watchman","Night Watchman","Bursar","Other"].includes(stRole.value);;compressPhoto(stPhoto.files[0],photo=>{DB.staff.push({id:Date.now()+"",photo,name:stName.value,phone:stPhone.value,role:stRole.value,cls:nt?"":stClass.value,subject:nt?"":stSubject.value,salary:+stSalary.value||0,duty:nt?"":stDuty.value});save()})}
 function delStaff(id){if(confirm("Delete staff?")){DB.staff=DB.staff.filter(x=>x.id!=id);save()}}
 function changeLogo(i){compressPhoto(i.files[0],d=>{DB.settings.logo=d;save();drawHeads()})}
 function postAnn(){DB.announcements[Date.now()]={title:annTitle.value,body:annBody.value};save()}
