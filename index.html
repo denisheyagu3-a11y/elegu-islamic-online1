@@ -563,4 +563,18 @@ CURDOC=`<div class="reportPage">${schoolHead()}<h2>REPORT CARD Term ${term.value
 <table><tr><th>Subject</th><th>Mark</th><th>Remark</th></tr>
 ${subs.map(x=>`<tr><td>${x}</td><td>${m[x]||"-"}</td><td>${m[x]?remark(m[x]):"-"}</td></tr>`).join("")}</table>
 <p>Total ${total(s)} Avg ${avg(s)}% ${upper?"Aggregate "+aggregate(s)+" Division "+division(s):""}</p></div>`;
-showReport(CURDOC)};</script></body></html>
+showReport(CURDOC)};</script><style>
+@page{size:A4;margin:10mm}
+@media print{
+.reportPage{width:190mm;min-height:277mm;box-sizing:border-box;page-break-after:always}
+#report{position:static;overflow:visible;box-shadow:none;padding:0}
+body{background:#fff}
+}
+</style><script>
+downloadDoc=function(){
+let body=CURDOC.includes(SCHOOL.name)?CURDOC:schoolHead()+CURDOC;
+let css=`@page Section1{size:21cm 29.7cm;margin:1.27cm}div.Section1{page:Section1}body{font-family:Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px}.logo{width:76px;height:76px}.reportPage{border:6px double #0b5c2e;padding:20px}`;
+let a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>${css}</style></head><body><div class="Section1">${cleanDoc(body)}</div></body></html>`],{type:"application/msword"}));
+a.download=CURTITLE.replace(/\s+/g,"_")+".doc";a.click()};
+</script></body></html>
