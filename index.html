@@ -662,17 +662,21 @@ let wage=DB.staff.reduce((t,s)=>t+netPay(s),0);
 let paidWage=DB.staff.filter(s=>payRec(s.id).paid).reduce((t,s)=>t+netPay(s),0);
 let spentCat=c=>ex.filter(x=>x.cat==c).reduce((t,x)=>t+x.amt,0)+(c=="salaries"?paidWage:0);
 let cats=["salaries","food","transport","utilities","other"];
-let spent=cats.reduce((t,c)=>t+spentCat(c),0);
+cats=DB.cats||(DB.cats=cats);cats.forEach(c=>{if(b[c]==null)b[c]=0});window.addCat=function(){let v=document.getElementById("newCat").value.trim().toLowerCase();if(!v||DB.cats.includes(v))return alert("Enter a new category");DB.cats.push(v);save();render()};window.delCat=function(c){if(c=="salaries"||!confirm("Delete category "+c+"?"))return;DB.cats=DB.cats.filter(x=>x!=c);save();render()};
+window.budgetWord=function(){let h=`<html><head><meta charset="utf-8"><style>body{font-family:Arial}table{border-collapse:collapse;width:100%}th{background:#4472C4;color:#fff;padding:8px;text-align:left}td{border:1px solid #ccc;padding:8px}</style></head><body><h2>Budget ${PAYM}</h2><p><b>Total Budget:</b> ${money(b.total)} &nbsp; <b>Spent:</b> ${money(spent)} &nbsp; <b>Remaining:</b> ${money(b.total-spent)}</p><table><tr><th>Category</th><th>Budget</th><th>Spent</th><th>Left</th></tr>${cats.map(c=>`<tr><td>${c}</td><td>${money(b[c])}</td><td>${money(spentCat(c))}</td><td>${money(b[c]-spentCat(c))}</td></tr>`).join("")}</table></body></html>`;let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([h],{type:"application/msword"}));a.download="budget-"+PAYM+".doc";a.click()};
+                  let spent=cats.reduce((t,c)=>t+spentCat(c),0);
 let d=document.createElement("div");d.id="payrollBox";d.className="card";
 d.innerHTML=`<h3>💰 Payroll, Expenses & Budget</h3>
 Month <input type="month" value="${PAYM}" onchange="PAYM=this.value;render()">
 <h4>📊 Budget ${PAYM}</h4>
+<button onclick="budgetWord()">📄 Word</button>
 Total Budget <input type="number" value="${b.total}" onchange="setBudget('total',this.value)">
 <p><b>Spent:</b> ${money(spent)} | <b>Remaining:</b> <span style="color:${b.total-spent<0?"red":"green"}">${money(b.total-spent)}</span>
 ${b.total?" ("+Math.round(spent/b.total*100)+"% used)":""}</p>
 <table><tr><th>Category</th><th>Budget</th><th>Spent</th><th>Left</th></tr>
 ${cats.map(c=>`<tr><td>${c}</td><td><input type="number" value="${b[c]}" style="width:90px" onchange="setBudget('${c}',this.value)"></td>
 <td>${money(spentCat(c))}</td><td style="color:${b[c]-spentCat(c)<0?"red":"green"}">${money(b[c]-spentCat(c))}</td></tr>`).join("")}</table>
+${ME=="Admin"?`<p><input id="newCat" placeholder="New category e.g. rent"><button onclick="addCat()">+ Category</button></p>`:""}
 <h4>🧾 Add Expense</h4>
 <select id="exCat">${cats.slice(1).map(c=>`<option>${c}</option>`).join("")}</select>
 <input id="exDesc" placeholder="Description"><input id="exAmt" type="number" placeholder="Amount">
