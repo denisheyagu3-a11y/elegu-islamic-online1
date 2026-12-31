@@ -695,6 +695,6 @@ ${DB.staff.map(s=>{let r=payRec(s.id);return`<tr><td>${s.name}<br><small>${s.rol
 <td><input type="checkbox" ${r.paid?"checked":""} onchange="setPay(${s.id},'paid',this.checked)"></td>
 <td><button onclick="payslip(${s.id})">🧾</button>${ME=="Admin"?`<button onclick="delStaff(${s.id})">🗑</button>`:""}</td></tr>`}).join("")}
 </table><small>Tick Paid = automatically counted in Salaries expense & budget.</small>`;
-sec.appendChild(d)};
+document.body.appendChild(d)};
 let bb=document.createElement("button");bb.textContent="📊 Budget";bb.style.cssText="position:fixed;bottom:18px;right:18px;z-index:9999;background:#0a7a42;color:#fff;padding:14px 18px;border-radius:30px;font-size:16px;border:none";bb.onclick=function(){SECTION="budget";render();window.scrollTo(0,0)};document.body.appendChild(bb);setInterval(function(){bb.style.display=["Admin","Bursar"].includes(ME)?"block":"none"},500);
 </script></body></html>
