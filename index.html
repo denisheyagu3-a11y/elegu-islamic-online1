@@ -626,4 +626,70 @@ Next term <input id="nextTerm" type="date" value="${DB.settings.nextTerm}">
 <button onclick="saveReportSettings()">Save</button>
 <button class="gold" onclick="autoPromote()">🎓 Auto Promote Term 3</button>`;
 sec.appendChild(d)};
+</script><script>
+DB.staff=DB.staff||[];DB.payroll=DB.payroll||{};
+DB.expenses=DB.expenses||[];DB.budget=DB.budget||{};
+let PAYM=new Date().toISOString().slice(0,7);
+function payRec(id){DB.payroll[PAYM]=DB.payroll[PAYM]||{};
+return DB.payroll[PAYM][id]=DB.payroll[PAYM][id]||{allow:0,deduct:0,advance:0,paid:false}}
+function bud(){return DB.budget[PAYM]=DB.budget[PAYM]||{total:0,salaries:0,food:0,transport:0,utilities:0,other:0}}
+function addStaff(){let n=stName.value.trim();if(!n)return alert("Enter name");
+DB.staff.push({id:Date.now(),name:n,role:stRole.value,salary:+stSalary.value||0});
+audit("Added staff "+n);save();render()}
+function delStaff(id){if(confirm("Delete staff?")){DB.staff=DB.staff.filter(x=>x.id!=id);save();render()}}
+function setPay(id,f,v){let r=payRec(id);r[f]=f=="paid"?v:+v||0;
+audit((f=="paid"?(v?"Paid salary ":"Unpaid salary "):"Payroll ")+id);save();render()}
+function netPay(s){let r=payRec(s.id);return s.salary+r.allow-r.deduct-r.advance}
+function payslip(id){let s=DB.staff.find(x=>x.id==id),r=payRec(id);
+CURDOC=`<div class="report"><h2>${DB.settings.school||"School"}</h2><h3>PAYSLIP ${PAYM}</h3>
+<p><b>${s.name}</b> - ${s.role}</p><p>Salary: ${money(s.salary)}<br>Allowance: ${money(r.allow)}<br>
+Deductions: ${money(r.deduct)}<br>Advance: ${money(r.advance)}</p>
+<h3>Net Pay: ${money(netPay(s))}</h3><p>${r.paid?"PAID ✅":"UNPAID"}</p><p>Sign: ................</p></div>`;
+showReport(CURDOC)}
+function addExpense(){let a=+exAmt.value||0;if(!a)return alert("Enter amount");
+DB.expenses.push({id:Date.now(),month:PAYM,date:new Date().toISOString().slice(0,10),
+cat:exCat.value,desc:exDesc.value,amt:a,by:ME});
+audit("Expense "+exCat.value+" "+a);save();render()}
+function delExpense(id){if(confirm("Delete expense?")){DB.expenses=DB.expenses.filter(x=>x.id!=id);save();render()}}
+function setBudget(f,v){bud()[f]=+v||0;save();render()}
+let prevRenderPay=render;
+render=function(){prevRenderPay();
+let old=document.getElementById("payrollBox");if(old)old.remove();
+if(!["Admin","Bursar"].includes(ME))return;
+if(!["admin","finance"].includes(SECTION))return;
+let b=bud(),ex=DB.expenses.filter(x=>x.month==PAYM);
+let wage=DB.staff.reduce((t,s)=>t+netPay(s),0);
+let paidWage=DB.staff.filter(s=>payRec(s.id).paid).reduce((t,s)=>t+netPay(s),0);
+let spentCat=c=>ex.filter(x=>x.cat==c).reduce((t,x)=>t+x.amt,0)+(c=="salaries"?paidWage:0);
+let cats=["salaries","food","transport","utilities","other"];
+let spent=cats.reduce((t,c)=>t+spentCat(c),0);
+let d=document.createElement("div");d.id="payrollBox";d.className="card";
+d.innerHTML=`<h3>💰 Payroll, Expenses & Budget</h3>
+Month <input type="month" value="${PAYM}" onchange="PAYM=this.value;render()">
+<h4>📊 Budget ${PAYM}</h4>
+Total Budget <input type="number" value="${b.total}" onchange="setBudget('total',this.value)">
+<p><b>Spent:</b> ${money(spent)} | <b>Remaining:</b> <span style="color:${b.total-spent<0?"red":"green"}">${money(b.total-spent)}</span>
+${b.total?" ("+Math.round(spent/b.total*100)+"% used)":""}</p>
+<table><tr><th>Category</th><th>Budget</th><th>Spent</th><th>Left</th></tr>
+${cats.map(c=>`<tr><td>${c}</td><td><input type="number" value="${b[c]}" style="width:90px" onchange="setBudget('${c}',this.value)"></td>
+<td>${money(spentCat(c))}</td><td style="color:${b[c]-spentCat(c)<0?"red":"green"}">${money(b[c]-spentCat(c))}</td></tr>`).join("")}</table>
+<h4>🧾 Add Expense</h4>
+<select id="exCat">${cats.slice(1).map(c=>`<option>${c}</option>`).join("")}</select>
+<input id="exDesc" placeholder="Description"><input id="exAmt" type="number" placeholder="Amount">
+<button onclick="addExpense()">+ Add</button>
+${ex.map(x=>`<p>${x.date} ${x.cat}: ${x.desc} <b>${money(x.amt)}</b> (${x.by})
+<button onclick="delExpense(${x.id})">🗑</button></p>`).join("")}
+<h4>👥 Payroll</h4><p>Wage bill: <b>${money(wage)}</b> | Paid: ${money(paidWage)} | Unpaid: ${money(wage-paidWage)}</p>
+${ME=="Admin"?`<input id="stName" placeholder="Staff name"><input id="stRole" placeholder="Role">
+<input id="stSalary" type="number" placeholder="Salary"><button onclick="addStaff()">+ Staff</button>`:""}
+<table><tr><th>Name</th><th>Salary</th><th>Allow+</th><th>Deduct-</th><th>Advance-</th><th>Net</th><th>Paid</th><th></th></tr>
+${DB.staff.map(s=>{let r=payRec(s.id);return`<tr><td>${s.name}<br><small>${s.role}</small></td><td>${money(s.salary)}</td>
+<td><input type="number" value="${r.allow}" style="width:75px" onchange="setPay(${s.id},'allow',this.value)"></td>
+<td><input type="number" value="${r.deduct}" style="width:75px" onchange="setPay(${s.id},'deduct',this.value)"></td>
+<td><input type="number" value="${r.advance}" style="width:75px" onchange="setPay(${s.id},'advance',this.value)"></td>
+<td><b>${money(netPay(s))}</b></td>
+<td><input type="checkbox" ${r.paid?"checked":""} onchange="setPay(${s.id},'paid',this.checked)"></td>
+<td><button onclick="payslip(${s.id})">🧾</button>${ME=="Admin"?`<button onclick="delStaff(${s.id})">🗑</button>`:""}</td></tr>`}).join("")}
+</table><small>Tick Paid = automatically counted in Salaries expense & budget.</small>`;
+sec.appendChild(d)};
 </script></body></html>
