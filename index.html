@@ -793,5 +793,5 @@ render=function(){prevRenderSyl();
 if(document.getElementById("sylTile"))return;
 let box=document.querySelector(".tiles,.grid,.menu,#tiles")||sec;
 let b=document.createElement("button");b.id="sylTile";b.className="tile";
-b.innerHTML="📖<br>Syllabus";b.onclick=e=>{e.stopPropagation();alert("test");;SECTION="syllabus";sylOpen()};;box.prepend(b)};
+b.innerHTML="📖<br>Syllabus";b.onclick=e=>{e.stopPropagation();try{;;SECTION="syllabus";sylOpen()}catch(err){alert(err.message)}};;box.prepend(b)};
 </script></body></html>
