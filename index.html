@@ -789,9 +789,9 @@ function dosDecide(id,st){let c=prompt(st=="Rejected ❌"?"Reason for rejection"
 if(st=="Rejected ❌"&&!c)return alert("Write reason");
 let r=DB.dosReports.find(x=>x.id==id);r.status=st;r.comment=c;save();sylOpen()}
 let prevRenderSyl=render;
-render=function(){if(SECTION=="syllabus")return syl1Open(););prevRenderSyl();
+render=function(){if(SECTION=="syllabus")return sylOpen();prevRenderSyl();
 if(document.getElementById("sylTile"))return;
 let box=document.querySelector(".tiles,.grid,.menu,#tiles")||sec;
 let b=document.createElement("button");b.id="sylTile";b.className="tile";
-b.innerHTML="📖<br>Syllabus";b.onclick=e=>{e.stopPropagation();try{;;SECTION="syllabus";render()}catch(err){alert(err.message)}};;box.prepend(b)};
+b.innerHTML="📖<br>Syllabus";b.onclick=e=>{e.stopPropagation();try{SECTION="syllabus";render()}catch(err){alert(err.message)}};box.prepend(b)};
 </script></body></html>
