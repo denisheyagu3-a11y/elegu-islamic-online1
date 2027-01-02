@@ -1,33 +1,34 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Elegu School App V2</title>
+<title>Elegu Islamic Nursery and Primary School</title>
 <style>
 body{font-family:Arial;margin:0;background:#eef3f0;color:#123}
-header{background:#075e33;color:#fff;padding:18px;font-size:21px;font-weight:bold}
-.wrap{padding:16px}.card{background:#fff;padding:18px;border-radius:16px}
-input,select{width:100%;padding:13px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:10px}
-.btn{width:100%;padding:14px;background:#075e33;color:#fff;border:0;border-radius:10px;font-weight:bold}
+header{background:#075e33;color:#fff;padding:18px;font-size:20px;font-weight:bold;text-align:center}
+header div{font-size:14px;font-weight:normal;margin-top:6px;line-height:1.5}
+.wrap{padding:16px}.card{background:#fff;padding:18px;border-radius:16px;margin-bottom:12px}
+input,select{width:100%;padding:13px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:10px;font-size:16px}
+.btn{width:100%;padding:14px;background:#075e33;color:#fff;border:0;border-radius:10px;font-weight:bold;font-size:16px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.tile{border:0;border-radius:18px;padding:24px 10px;color:#fff;font-size:19px;font-weight:bold;min-height:118px;cursor:pointer}
+.tile{border:0;border-radius:18px;padding:24px 10px;color:#fff;font-size:19px;font-weight:bold;min-height:118px}
 .tile span{display:block;font-size:36px;margin-bottom:8px}
 .sub{background:#fff;color:#123;box-shadow:0 2px 8px #0002;font-size:16px}
 .hidden{display:none}.back{background:none;border:0;font-size:17px;font-weight:bold;margin-bottom:12px}
+.learner{width:100%;text-align:left;background:#fff;border:0;border-radius:14px;padding:15px;margin:7px 0;box-shadow:0 2px 7px #0002;font-size:16px}
+.small{color:#555;font-size:14px}.danger{background:#c0392b}
 </style></head><body>
-<header>🏫 Elegu Islamic School</header>
+<header>🕌 ELEGU ISLAMIC NURSERY AND PRIMARY SCHOOL
+<div>FAITH AND DILIGENCY<br>PO BOX 361603 GULU • TEL 0776809775</div></header>
 <div class="wrap">
-<div id="login" class="card">
-<h2>Login</h2>
-<input id="name" placeholder="Your name">
-<select id="role"></select>
+<div id="login" class="card"><h2>Login</h2>
+<input id="name" placeholder="Your name"><select id="role"></select>
 <input type="password" placeholder="Password (demo: any)">
-<button class="btn" onclick="login()">Login</button>
-</div>
+<button class="btn" onclick="login()">Login</button></div>
 <div id="home" class="hidden">
 <button class="back" id="backBtn" onclick="back()">← Back</button>
 <h2 id="title"></h2><p id="who"></p>
-<div id="grid" class="grid"></div>
-<div id="page" class="card hidden"></div>
+<div id="grid" class="grid"></div><div id="page" class="hidden"></div>
 </div></div>
 <script>
+const CLASSES=["Baby","Middle","Top","P.1","P.2","P.3","P.4","P.5","P.6","P.7"];
 const DATA={
 "Learners":["👥","#1677d2",["➕ Register Learner","🔍 Search / Learner List","🏫 Classes & Streams","✅ Attendance","⚠️ Discipline","🏥 Health / Sick Bay","👨‍👩‍👧 Parents & Guardians","🔄 Transfers & Leavers","⬆️ Promotion"]],
 "Academics":["📚","#6a3ec9",["📚 Subjects","👩‍🏫 Teachers Allocation","🗓️ Timetable","📝 Exams & Marks","📄 Report Cards","🏠 Homework","📖 Schemes / Lesson Plans","📊 Performance Analysis"]],
@@ -40,24 +41,54 @@ const DATA={
 "Reports":["📊","#334155",["👥 Learners Report","💰 Fees Report","📊 Academic Report","✅ Attendance Report","⚽ Sports Report","📦 Inventory Report","👩‍🏫 Staff Report","🕌 Theology Report"]],
 "Settings":["⚙️","#111827",["🏫 School Profile","👤 Users & Roles","🔐 Passwords / Permissions","📅 Terms & Academic Year","🏫 Classes Setup","💾 Backup Data","🎨 App Colors / Logo"]]
 };
-const ROLES={
-"Admin":Object.keys(DATA),
+const ROLES={"Admin":Object.keys(DATA),
 "Headteacher":["Learners","Academics","Fees & Payments","Sports","Staff","Theology","Communication","Reports"],
 "DOS":["Learners","Academics","Staff","Communication","Reports"],
 "Head of Theology":["Learners","Theology","Academics","Communication","Reports"],
 "Class Teacher":["Learners","Academics","Sports","Communication"],
 "Bursar":["Learners","Fees & Payments","Inventory","Reports"],
 "Games Teacher":["Sports","Learners","Inventory","Communication"],
-"Parent":["Learners","Academics","Fees & Payments","Sports","Communication"]
-};
+"Parent":["Learners","Academics","Fees & Payments","Sports","Communication"]};
 let level=0,current="";
+let learners=JSON.parse(localStorage.getItem("elegu_v2_learners")||"[]");
+function save(){localStorage.setItem("elegu_v2_learners",JSON.stringify(learners))}
 role.innerHTML=Object.keys(ROLES).map(r=>`<option>${r}</option>`).join('');
-function login(){loginEl=document.getElementById('login');loginEl.classList.add('hidden');home.classList.remove('hidden');who.textContent=(name.value||'User')+' • '+role.value;showMain()}
+function login(){document.getElementById('login').classList.add('hidden');home.classList.remove('hidden');who.textContent=(name.value||'User')+' • '+role.value;showMain()}
 function showMain(){level=0;page.classList.add('hidden');grid.classList.remove('hidden');title.textContent='Main Menu';backBtn.textContent='← Logout';
 grid.innerHTML=ROLES[role.value].map(k=>`<button class="tile" style="background:${DATA[k][1]}" onclick="showSub('${k}')"><span>${DATA[k][0]}</span>${k}</button>`).join('')}
 function showSub(k){level=1;current=k;page.classList.add('hidden');grid.classList.remove('hidden');title.textContent=k;backBtn.textContent='← Main Menu';
 grid.innerHTML=DATA[k][2].map(s=>`<button class="tile sub" onclick="openPage('${s}')">${s}</button>`).join('')}
 function openPage(s){level=2;grid.classList.add('hidden');page.classList.remove('hidden');title.textContent=s;backBtn.textContent='← '+current;
-page.innerHTML=`<h3>${s}</h3><p>Coming next. We build this page step by step.</p>`}
+if(s.includes("Register Learner"))return registerForm();
+if(s.includes("Search / Learner"))return learnerList();
+page.innerHTML=`<div class="card"><h3>${s}</h3><p>Coming next.</p></div>`}
+function registerForm(){page.innerHTML=`<div class="card">
+<input id="lname" placeholder="Learner full name *">
+<select id="gender"><option>Boy</option><option>Girl</option></select>
+<input id="dob" type="date">
+<select id="lclass">${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>
+<select id="stream"><option>A</option><option>B</option><option>C</option></select>
+<select id="type"><option>Day</option><option>Boarding</option></select>
+<input id="parent" placeholder="Parent / Guardian name">
+<input id="phone" placeholder="Parent phone">
+<input id="address" placeholder="Address / Village">
+<input id="prev" placeholder="Previous school">
+<button class="btn" onclick="addLearner()">💾 Save Learner</button></div>`}
+function addLearner(){if(!lname.value.trim())return alert("Enter learner name");
+let adm="EIS/"+new Date().getFullYear()+"/"+String(learners.length+1).padStart(3,"0");
+learners.push({id:Date.now(),adm,name:lname.value.trim(),gender:gender.value,dob:dob.value,cls:lclass.value,stream:stream.value,type:type.value,parent:parent.value,phone:phone.value,address:address.value,prev:prev.value});
+save();alert("Saved ✅ "+adm);learnerList();title.textContent="🔍 Search / Learner List"}
+function learnerList(){page.innerHTML=`<input id="q" placeholder="🔍 Search name, class, adm no..." oninput="drawList()">
+<select id="fc" onchange="drawList()"><option value="">All Classes</option>${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>
+<p><b id="count"></b></p><div id="list"></div>`;drawList()}
+function drawList(){let qv=q.value.toLowerCase(),fv=fc.value;
+let rows=learners.filter(x=>(!fv||x.cls==fv)&&JSON.stringify(x).toLowerCase().includes(qv));
+count.textContent=rows.length+" learner(s)";
+list.innerHTML=rows.length?rows.map(x=>`<button class="learner" onclick="viewLearner(${x.id})"><b>${x.name}</b><br><span class="small">${x.adm} • ${x.cls} ${x.stream} • ${x.gender} • ${x.type}</span></button>`).join(''):"<div class='card'>No learners yet.</div>"}
+function viewLearner(id){let x=learners.find(a=>a.id==id);
+page.innerHTML=`<div class="card"><h3>${x.name}</h3><p><b>Adm No:</b> ${x.adm}<br><b>Class:</b> ${x.cls} ${x.stream}<br><b>Gender:</b> ${x.gender}<br><b>Type:</b> ${x.type}<br><b>DOB:</b> ${x.dob||"-"}<br><b>Parent:</b> ${x.parent||"-"}<br><b>Phone:</b> ${x.phone||"-"}<br><b>Address:</b> ${x.address||"-"}<br><b>Previous:</b> ${x.prev||"-"}</p>
+<button class="btn" onclick="learnerList()">← Learner List</button><br><br>
+<button class="btn danger" onclick="delLearner(${x.id})">Delete Learner</button></div>`}
+function delLearner(id){if(confirm("Delete this learner?")){learners=learners.filter(x=>x.id!=id);save();learnerList()}}
 function back(){if(level==2)showSub(current);else if(level==1)showMain();else location.reload()}
 </script></body></html>
