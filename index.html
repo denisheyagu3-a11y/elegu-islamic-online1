@@ -762,4 +762,18 @@ function spShow(){
  spList.innerHTML=spData.map((x,i)=>`<div style="background:#fff;padding:14px;border-radius:12px;margin-top:10px"><b>${x.a} vs ${x.b}</b> ${x.sc?'<b>'+x.sc+'</b>':''}<br>${x.t} • ${x.s}<br>${x.d||''} ${x.v||''}<br>${x.go?'Scorers: '+x.go:''}<br><button onclick="spDel(${i})">Delete</button></div>`).join('')||'<p>No fixtures yet</p>';
 }
 function spDel(i){if(confirm('Delete?')){spData.splice(i,1);localStorage.setItem('eleguSports',JSON.stringify(spData));spShow()}}
+</script><!-- SPORTS TILE -->
+<script>
+setTimeout(()=>{
+ document.getElementById('spBtn').style.display='none';
+ let tiles=[...document.querySelectorAll('button,div')].filter(e=>e.textContent.trim().includes('News')&&e.offsetWidth>90&&e.offsetHeight>70&&e.offsetHeight<180);
+ let news=tiles.sort((a,b)=>a.offsetHeight-b.offsetHeight)[0];
+ if(!news||document.getElementById('spTile'))return;
+ let t=news.cloneNode(true);t.id='spTile';
+ t.innerHTML='⚽<br>Sports';t.style.background='#0a7a42';t.style.color='#fff';
+ t.style.display='flex';t.style.flexDirection='column';t.style.alignItems='center';t.style.justifyContent='center';
+ t.style.fontSize='20px';t.style.fontWeight='bold';t.style.cursor='pointer';
+ t.onclick=()=>{spBox.style.display='block';spShow()};
+ news.parentNode.appendChild(t);
+},800);
 </script></body></html>
