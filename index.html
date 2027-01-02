@@ -731,4 +731,35 @@ document.body.appendChild(d)};
 let tb=document.createElement("button");tb.textContent="✅ To-Do";tb.style.cssText="position:fixed;bottom:18px;right:18px;z-index:9999;background:#6a1b9a;color:#fff;padding:14px 18px;border-radius:30px;font-size:16px;border:none";tb.onclick=function(){SECTION="todo";render();window.scrollTo(0,document.body.scrollHeight)};document.body.appendChild(tb);setInterval(function(){tb.style.display=ME?"block":"none"},500);
 </script><script>
 DB.sylAssign=DB.sylAssign||[];DB.sylDone=DB.sylDone||{};DB.dosReports=DB.dosReports||[];
+</script><!-- SPORTS PATCH 1 -->
+<button id="spBtn" style="position:fixed;right:14px;bottom:14px;z-index:9999;background:#176b3a;color:#fff;border:0;padding:14px 18px;border-radius:30px;font-weight:bold">⚽ Sports</button>
+<div id="spBox" style="display:none;position:fixed;inset:0;background:#f4f6f8;z-index:9998;overflow:auto;padding:16px;font-family:Arial">
+<button onclick="spBox.style.display='none'">← Back</button>
+<h2>⚽ Sports: Fixtures & Results</h2>
+<div style="background:#fff;padding:14px;border-radius:12px">
+<b>Admin / Games Teacher only</b>
+<input id="spDate" type="date" style="width:100%;padding:11px;margin:6px 0;box-sizing:border-box">
+<select id="spType" style="width:100%;padding:11px;margin:6px 0"><option>Inter-House</option><option>Interschool</option><option>Academy</option></select>
+<select id="spSport" style="width:100%;padding:11px;margin:6px 0"><option>Football</option><option>Netball</option><option>Athletics</option><option>Volleyball</option><option>Other</option></select>
+<input id="spA" placeholder="Team A e.g. Red / Elegu U14" style="width:100%;padding:11px;margin:6px 0;box-sizing:border-box">
+<input id="spB" placeholder="Team B e.g. Blue / Other school" style="width:100%;padding:11px;margin:6px 0;box-sizing:border-box">
+<input id="spVenue" placeholder="Venue" style="width:100%;padding:11px;margin:6px 0;box-sizing:border-box">
+<input id="spScore" placeholder="Score e.g. 2-1 (leave blank if not played)" style="width:100%;padding:11px;margin:6px 0;box-sizing:border-box">
+<input id="spScorers" placeholder="Scorers" style="width:100%;padding:11px;margin:6px 0;box-sizing:border-box">
+<button onclick="spAdd()" style="width:100%;background:#176b3a;color:#fff;border:0;padding:13px;border-radius:8px">Save Fixture</button>
+</div>
+<div id="spList"></div>
+</div>
+<script>
+let spData=JSON.parse(localStorage.getItem('eleguSports')||'[]');
+spBtn.onclick=()=>{spBox.style.display='block';spShow()};
+function spAdd(){
+ if(!spA.value||!spB.value)return alert('Enter both teams');
+ spData.unshift({d:spDate.value,t:spType.value,s:spSport.value,a:spA.value,b:spB.value,v:spVenue.value,sc:spScore.value,go:spScorers.value});
+ localStorage.setItem('eleguSports',JSON.stringify(spData));spShow();alert('Saved');
+}
+function spShow(){
+ spList.innerHTML=spData.map((x,i)=>`<div style="background:#fff;padding:14px;border-radius:12px;margin-top:10px"><b>${x.a} vs ${x.b}</b> ${x.sc?'<b>'+x.sc+'</b>':''}<br>${x.t} • ${x.s}<br>${x.d||''} ${x.v||''}<br>${x.go?'Scorers: '+x.go:''}<br><button onclick="spDel(${i})">Delete</button></div>`).join('')||'<p>No fixtures yet</p>';
+}
+function spDel(i){if(confirm('Delete?')){spData.splice(i,1);localStorage.setItem('eleguSports',JSON.stringify(spData));spShow()}}
 </script></body></html>
