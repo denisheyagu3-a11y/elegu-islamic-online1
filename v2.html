@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elegu School App V2</title>
+<style>
+body{font-family:Arial;margin:0;background:#eef3f0;color:#123}
+header{background:#075e33;color:#fff;padding:18px;font-size:21px;font-weight:bold}
+.wrap{padding:16px}.card{background:#fff;padding:18px;border-radius:16px}
+input,select{width:100%;padding:13px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:10px}
+.btn{width:100%;padding:14px;background:#075e33;color:#fff;border:0;border-radius:10px;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.tile{border:0;border-radius:18px;padding:24px 10px;color:#fff;font-size:19px;font-weight:bold;min-height:118px;cursor:pointer}
+.tile span{display:block;font-size:36px;margin-bottom:8px}
+.sub{background:#fff;color:#123;box-shadow:0 2px 8px #0002;font-size:16px}
+.hidden{display:none}.back{background:none;border:0;font-size:17px;font-weight:bold;margin-bottom:12px}
+</style></head><body>
+<header>🏫 Elegu Islamic School</header>
+<div class="wrap">
+<div id="login" class="card">
+<h2>Login</h2>
+<input id="name" placeholder="Your name">
+<select id="role"></select>
+<input type="password" placeholder="Password (demo: any)">
+<button class="btn" onclick="login()">Login</button>
+</div>
+<div id="home" class="hidden">
+<button class="back" id="backBtn" onclick="back()">← Back</button>
+<h2 id="title"></h2><p id="who"></p>
+<div id="grid" class="grid"></div>
+<div id="page" class="card hidden"></div>
+</div></div>
+<script>
+const DATA={
+"Learners":["👥","#1677d2",["➕ Register Learner","🔍 Search / Learner List","🏫 Classes & Streams","✅ Attendance","⚠️ Discipline","🏥 Health / Sick Bay","👨‍👩‍👧 Parents & Guardians","🔄 Transfers & Leavers","⬆️ Promotion"]],
+"Academics":["📚","#6a3ec9",["📚 Subjects","👩‍🏫 Teachers Allocation","🗓️ Timetable","📝 Exams & Marks","📄 Report Cards","🏠 Homework","📖 Schemes / Lesson Plans","📊 Performance Analysis"]],
+"Fees & Payments":["💰","#c99700",["💰 Fees Structure","🧾 Learner Balances","📥 Record Payment","📱 Mobile Money","🧾 Receipts","⚠️ Defaulters List","📊 Daily Collections","🏦 Expenses","📄 Fees Reports"]],
+"Sports":["⚽","#0a7a42",["🏠 Houses","📅 Fixtures","🏆 Results & Points Table","🏫 Interschool Matches","⚽ Elegu Islamic Soccer Academy","👥 Teams U12 U14 U17 Senior","🏃 Training Attendance","🎽 Kits & Equipment"]],
+"Inventory":["📦","#8a5a2b",["📦 Store Items","📥 Stock In","📤 Stock Out","🍲 Food Store","👕 Uniforms","📚 Books / Library","🪑 Furniture","⚠️ Low Stock Alert","📄 Inventory Report"]],
+"Staff":["👩‍🏫","#444",["➕ Register Staff","👥 Staff List","✅ Staff Attendance","🗓️ Duty Roster","💵 Salary & Advances","📝 Leave Requests","⚠️ Staff Discipline","💬 Chat","📄 Staff Reports"]],
+"Theology":["🕌","#087f7a",["🕌 Madrasa Classes","📖 Qur'an Memorization","✅ Madrasa Attendance","👳 Theology Teachers","📝 Theology Exams & Marks","🕋 Prayer Attendance","📅 Islamic Events","📄 Theology Reports"]],
+"Communication":["📢","#d6336c",["📢 Announcements / News","💬 Chat","📩 Messages to Parents","📱 SMS","👨‍👩‍👧 Parent Meetings","📅 School Calendar","🎉 Events"]],
+"Reports":["📊","#334155",["👥 Learners Report","💰 Fees Report","📊 Academic Report","✅ Attendance Report","⚽ Sports Report","📦 Inventory Report","👩‍🏫 Staff Report","🕌 Theology Report"]],
+"Settings":["⚙️","#111827",["🏫 School Profile","👤 Users & Roles","🔐 Passwords / Permissions","📅 Terms & Academic Year","🏫 Classes Setup","💾 Backup Data","🎨 App Colors / Logo"]]
+};
+const ROLES={
+"Admin":Object.keys(DATA),
+"Headteacher":["Learners","Academics","Fees & Payments","Sports","Staff","Theology","Communication","Reports"],
+"DOS":["Learners","Academics","Staff","Communication","Reports"],
+"Head of Theology":["Learners","Theology","Academics","Communication","Reports"],
+"Class Teacher":["Learners","Academics","Sports","Communication"],
+"Bursar":["Learners","Fees & Payments","Inventory","Reports"],
+"Games Teacher":["Sports","Learners","Inventory","Communication"],
+"Parent":["Learners","Academics","Fees & Payments","Sports","Communication"]
+};
+let level=0,current="";
+role.innerHTML=Object.keys(ROLES).map(r=>`<option>${r}</option>`).join('');
+function login(){loginEl=document.getElementById('login');loginEl.classList.add('hidden');home.classList.remove('hidden');who.textContent=(name.value||'User')+' • '+role.value;showMain()}
+function showMain(){level=0;page.classList.add('hidden');grid.classList.remove('hidden');title.textContent='Main Menu';backBtn.textContent='← Logout';
+grid.innerHTML=ROLES[role.value].map(k=>`<button class="tile" style="background:${DATA[k][1]}" onclick="showSub('${k}')"><span>${DATA[k][0]}</span>${k}</button>`).join('')}
+function showSub(k){level=1;current=k;page.classList.add('hidden');grid.classList.remove('hidden');title.textContent=k;backBtn.textContent='← Main Menu';
+grid.innerHTML=DATA[k][2].map(s=>`<button class="tile sub" onclick="openPage('${s}')">${s}</button>`).join('')}
+function openPage(s){level=2;grid.classList.add('hidden');page.classList.remove('hidden');title.textContent=s;backBtn.textContent='← '+current;
+page.innerHTML=`<h3>${s}</h3><p>Coming next. We build this page step by step.</p>`}
+function back(){if(level==2)showSub(current);else if(level==1)showMain();else location.reload()}
+</script></body></html>
